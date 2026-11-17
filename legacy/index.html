@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="เครื่องมือประมาณการค่าใช้จ่ายติดตั้ง Fiber Optic พร้อมซิงก์ราคาจาก Power BI ผ่าน Firebase">
+  <title>Fiber Optic Cost Estimator</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #123b4a;
+      --navy-2: #17636a;
+      --purple: #6d5d78;
+      --pink: #8f6077;
+      --cyan: #e8f7f7;
+      --yellow: #fff7d8;
+      --ink: #1d2b36;
+      --muted: #667987;
+      --line: #d8e3e8;
+      --paper: #ffffff;
+      --canvas: #f2f6f6;
+      --success: #16745a;
+      --warning: #9a6717;
+      --danger: #b54747;
+      --accent: #1a7b7d;
+      --accent-strong: #125b62;
+      --accent-soft: #e7f4f3;
+      --surface-soft: #f7faf9;
+      --shadow-sm: 0 8px 24px rgba(26, 54, 64, .06);
+      --shadow: 0 18px 50px rgba(26, 54, 64, .10);
+      --shadow-lg: 0 28px 80px rgba(18, 43, 53, .18);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 92% -5%, rgba(69,146,139,.13), transparent 32rem),
+        radial-gradient(circle at -5% 26%, rgba(99,147,168,.10), transparent 34rem),
+        linear-gradient(180deg, #f7fafa 0, var(--canvas) 28rem);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .app-shell { max-width: 1680px; margin: 0 auto; padding: 22px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 22px;
+      padding: 24px 26px;
+      border-radius: 24px;
+      color: white;
+      background: linear-gradient(120deg, #082f49 0%, #0c4a6e 58%, #86198f 100%);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+    .topbar::after {
+      content: "";
+      position: absolute;
+      width: 230px;
+      height: 230px;
+      border-radius: 50%;
+      border: 38px solid rgba(255,255,255,.07);
+      right: -70px;
+      top: -105px;
+      pointer-events: none;
+    }
+    .brand { position: relative; z-index: 1; }
+    .eyebrow { font-size: 12px; letter-spacing: .15em; text-transform: uppercase; opacity: .72; font-weight: 750; }
+    h1 { margin: 5px 0 4px; font-size: clamp(25px, 3vw, 38px); line-height: 1.12; }
+    .subtitle { margin: 0; color: rgba(255,255,255,.78); }
+    .top-actions { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; flex-wrap: wrap; justify-content: flex-end; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid rgba(255,255,255,.22);
+      padding: 9px 12px; border-radius: 999px;
+      background: rgba(255,255,255,.10); font-size: 13px;
+    }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 4px rgba(74,222,128,.17); }
+    .sap-update-card {
+      display: grid; gap: 2px; min-width: 190px; padding: 9px 13px; border-radius: 13px;
+      color: var(--ink); background: rgba(255,255,255,.96); box-shadow: 0 8px 25px rgba(0,0,0,.12);
+    }
+    .sap-update-label { color: #0b67c3; font-size: 11px; font-weight: 850; letter-spacing: .045em; }
+    .sap-update-value { color: #5b006d; font-size: 15px; font-weight: 780; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .button {
+      border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 750;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button:disabled { cursor: wait; opacity: .68; transform: none; }
+    .button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(14,165,233,.30); outline-offset: 2px;
+    }
+    .button-primary { background: #fff; color: var(--navy); box-shadow: 0 8px 25px rgba(0,0,0,.14); }
+    .button-dark { background: var(--navy); color: white; }
+    .button-soft { background: #edf2f7; color: #334155; }
+    .button-danger { background: #fee2e2; color: var(--danger); }
+    .button-small { padding: 7px 10px; font-size: 13px; }
+
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin: 18px 0;
+    }
+    .metric {
+      background: rgba(255,255,255,.92); border: 1px solid rgba(219,228,238,.9);
+      border-radius: 18px; padding: 17px 18px; box-shadow: 0 8px 28px rgba(15,23,42,.055);
+    }
+    .metric-label { font-size: 12px; font-weight: 760; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
+    .metric-value { font-size: clamp(21px, 2.2vw, 30px); font-weight: 820; margin-top: 5px; font-variant-numeric: tabular-nums; }
+    .metric-note { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .metric.material .metric-value { color: #0369a1; }
+    .metric.service .metric-value { color: #be185d; }
+    .metric.permission .metric-value { color: #a16207; }
+    .metric.total { color: white; border: 0; background: linear-gradient(135deg, #0c4a6e, #86198f); }
+    .metric.total .metric-label, .metric.total .metric-note { color: rgba(255,255,255,.72); }
+
+    .tabs {
+      display: flex; gap: 8px; padding: 6px; border-radius: 15px;
+      background: #e7edf4; width: fit-content; max-width: 100%; overflow-x: auto;
+    }
+    .tab-button { border: 0; background: transparent; color: #526178; padding: 10px 15px; border-radius: 11px; font-weight: 750; white-space: nowrap; }
+    .tab-button.active { background: white; color: var(--navy); box-shadow: 0 4px 15px rgba(15,23,42,.10); }
+    .tab-panel { display: none; margin-top: 14px; }
+    .tab-panel.active { display: block; }
+
+    .card { background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px; flex-wrap: wrap; }
+    .toolbar-group { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+    .field {
+      border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 11px;
+      padding: 9px 11px; min-height: 40px;
+    }
+    .search { width: min(360px, 75vw); }
+    .checkbox { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+
+    .table-wrap { overflow: auto; border-top: 1px solid var(--line); max-height: 64vh; }
+    table { border-collapse: separate; border-spacing: 0; width: 100%; }
+    .estimate-table { min-width: 1580px; font-size: 12.5px; line-height: 1.35; }
+    th, td { border-bottom: 1px solid var(--line); border-right: 1px solid #e8eef4; padding: 8px 9px; vertical-align: middle; }
+    th:last-child, td:last-child { border-right: 0; }
+    .estimate-table th, .estimate-table td { padding: 7px 8px; }
+    thead th {
+      position: sticky; top: 0; z-index: 3; background: var(--navy); color: white;
+      text-align: center; font-size: 12px; letter-spacing: .01em; white-space: nowrap;
+    }
+    .estimate-table thead th { padding-top: 9px; padding-bottom: 9px; font-size: 11px; font-weight: 820; letter-spacing: .035em; line-height: 1.2; }
+    .estimate-table tbody td { font-size: 12.5px; font-weight: 450; }
+    thead th.material-head { background: #075985; }
+    thead th.service-head { background: #9d174d; }
+    thead th.total-head { background: #fef08a; color: #365314; }
+    tbody tr:hover:not(.category-row) td { background: #f8fbff; }
+    .category-row td { padding-top: 8px; padding-bottom: 8px; background: #fffbd6; color: #3f3f1c; font-size: 13.5px !important; font-weight: 820 !important; border-top: 2px solid #e5d94a; }
+    .item-cell { width: 58px; text-align: center; font-size: 12.5px !important; font-weight: 800 !important; }
+    .description-cell { min-width: 285px; font-weight: 540 !important; }
+    .unit-cell { text-align: center; min-width: 64px; font-size: 12px !important; font-weight: 650 !important; }
+    .code-cell { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px !important; white-space: nowrap; }
+    .material-cell { background: #ecfeff; }
+    .service-cell { background: #fdf2f8; }
+    .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .estimate-table .number { font-size: 12px; }
+    .qty-input { width: 84px; text-align: right; border: 1px solid #b8c5d2; border-radius: 8px; padding: 6px 7px; background: #fff; font-size: 12px; font-weight: 650; }
+    .qty-stack { display: grid; justify-items: end; gap: 3px; }
+    .qty-stack small { color: var(--muted); font-size: 9px; font-weight: 700; }
+    .derived-qty { display: inline-flex; min-width: 84px; justify-content: flex-end; padding: 6px 7px; border-radius: 8px; color: #475569; background: #eef2f7; font-size: 12px; font-weight: 760; }
+    .remark { color: var(--danger); font-size: 10.5px !important; min-width: 110px; }
+    .price-updated { color: #047857; font-weight: 820; }
+    .price-updated::after { content: " FB"; font-size: 9px; vertical-align: super; color: #059669; }
+    .permission-cell { min-width: 118px; background: #fff7ed; }
+    .permission-head { background: #a16207; }
+    .permission-select { width: 100%; min-width: 92px; border: 1px solid #d6b878; border-radius: 8px; padding: 6px 7px; color: #713f12; background: #fff; font-size: 11.5px; font-weight: 750; }
+    .permission-amount { min-width: 104px; color: #854d0e; font-weight: 750; }
+    .permission-na { display: block; color: #94a3b8; text-align: center; }
+
+    #permissionPanel { font-size: 12.5px; }
+    .settings-intro { padding: 16px 18px; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+    .settings-intro h2 { margin: 0 0 4px; font-size: 20px; line-height: 1.25; }
+    .settings-intro p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .permission-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+    .permission-card { padding: 17px 18px; }
+    .permission-card h2 { margin: 0 0 12px; font-size: 19px; line-height: 1.25; }
+    .utility-tag { display: inline-flex; padding: 5px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 900; letter-spacing: .05em; }
+    .utility-tag.pea { color: white; background: #e000df; }
+    .utility-tag.mea { color: #1f1300; background: #f59e0b; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 750; }
+    #permissionPanel .field { min-height: 36px; padding: 7px 9px; font-size: 12px; }
+    .result-list { margin-top: 15px; border-top: 1px solid var(--line); }
+    .result-row { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px dashed var(--line); }
+    .result-row strong { font-variant-numeric: tabular-nums; }
+    .formula-box { margin-top: 13px; padding: 12px; border-radius: 12px; color: #334155; background: #f8fafc; border: 1px solid var(--line); font-size: 11.5px; line-height: 1.55; }
+    .formula-box strong { color: var(--navy); }
+    .settings-saved { color: var(--success); font-size: 11px; font-weight: 760; }
+    .diameter-card { margin-top: 14px; padding: 16px 18px; }
+    .diameter-card h3 { font-size: 17px; line-height: 1.3; }
+    .simple-table { font-size: 12px; line-height: 1.35; }
+    .simple-table th { position: static; padding: 8px 9px; background: var(--navy); font-size: 11px; font-weight: 820; letter-spacing: .03em; }
+    .simple-table td { padding: 7px 9px; font-size: 12px; }
+
+    .mapping-summary { padding: 15px; display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+    .mini-stat { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+    .mini-stat span { color: var(--muted); font-size: 11.5px; font-weight: 680; }
+    .mini-stat strong { display: block; margin-top: 2px; font-size: 20px; line-height: 1.2; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 4px 7px; font-size: 10.5px; font-weight: 800; }
+    .badge.ok { color: #166534; background: #dcfce7; }
+    .badge.warn { color: #92400e; background: #fef3c7; }
+
+    .stock-overview { padding: 18px; }
+    .stock-overview-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .stock-overview-head h2 { margin: 2px 0 4px; font-size: 21px; }
+    .stock-overview-head p { margin: 0; color: var(--muted); font-size: 12px; }
+    .stock-search { width: min(360px, 78vw); font-size: 12px; }
+    .stock-kpi-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin-top: 15px; }
+    .stock-kpi { position: relative; display: grid; gap: 3px; overflow: hidden; padding: 12px 13px 12px 17px; border: 1px solid var(--line); border-radius: 13px; color: var(--ink); background: #fff; text-decoration: none; }
+    .stock-kpi::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--stock-accent,#0f766e); }
+    .stock-kpi span { color: var(--muted); font-size: 11px; font-weight: 720; }
+    .stock-kpi strong { font-size: 19px; line-height: 1.2; }
+    .stock-kpi small { color: #475569; font-size: 10.5px; }
+    .stock-kpi.enclosure { --stock-accent:#047857; }
+    .stock-kpi.cable { --stock-accent:#0369a1; }
+    .stock-kpi.odf { --stock-accent:#7e22ce; }
+    .stock-kpi.accessory { --stock-accent:#c2410c; }
+    .stock-source-note { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 10.5px; }
+    .stock-sections { display: grid; gap: 14px; margin-top: 14px; }
+    .stock-section { overflow: hidden; }
+    .stock-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; border-left: 5px solid var(--stock-accent,#0f766e); }
+    .stock-section-head h3 { margin: 0; font-size: 17px; line-height: 1.25; }
+    .stock-section-head p { margin: 3px 0 0; color: var(--muted); font-size: 10.5px; }
+    .stock-section-stats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .stock-stat { padding: 5px 8px; border-radius: 999px; color: #334155; background: #eef2f7; font-size: 10.5px; font-weight: 750; white-space: nowrap; }
+    .stock-section.enclosure { --stock-accent:#047857; }
+    .stock-section.cable { --stock-accent:#0369a1; }
+    .stock-section.odf { --stock-accent:#7e22ce; }
+    .stock-section.accessory { --stock-accent:#c2410c; }
+    .stock-table-wrap { max-height: 390px; }
+    .stock-table { min-width: 860px; }
+    .stock-table thead th { position: sticky; top: 0; z-index: 2; }
+    .stock-table td:nth-child(2) { min-width: 300px; }
+    .stock-table tbody tr[data-stock-material] { cursor: pointer; transition: background .15s ease, box-shadow .15s ease; }
+    .stock-table tbody tr[data-stock-material]:hover { background: #f0f9ff; box-shadow: inset 4px 0 #0284c7; }
+    .stock-table tbody tr[data-stock-material]:focus-visible { outline: 3px solid rgba(14,165,233,.32); outline-offset: -3px; background: #f0f9ff; }
+    .stock-code-wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .stock-location-hint { color: #0369a1; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 10px; font-weight: 760; white-space: nowrap; }
+    .stock-empty { padding: 22px !important; text-align: center; color: var(--muted); }
+
+    .stock-location-dialog { width: min(880px, calc(100vw - 28px)); }
+    .stock-location-dialog .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .dialog-close { border: 1px solid rgba(255,255,255,.28); border-radius: 999px; width: 36px; height: 36px; color: white; background: rgba(255,255,255,.12); font-size: 20px; line-height: 1; }
+    .stock-location-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-bottom: 15px; }
+    .stock-location-metric { border: 1px solid var(--line); border-radius: 13px; padding: 11px 12px; background: #f8fafc; }
+    .stock-location-metric span { display: block; color: var(--muted); font-size: 10.5px; font-weight: 730; }
+    .stock-location-metric strong { display: block; margin-top: 3px; font-size: 18px; font-variant-numeric: tabular-nums; }
+    .stock-location-filters { display: grid; grid-template-columns: minmax(220px,1.5fr) repeat(2,minmax(145px,.75fr)) auto; gap: 10px; align-items: end; margin-bottom: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: #f8fafc; }
+    .stock-location-filter { display: grid; gap: 5px; color: var(--muted); font-size: 10.5px; font-weight: 730; }
+    .stock-location-filter .field { min-width: 0; width: 100%; height: 38px; padding: 7px 10px; background: white; }
+    .stock-location-filter-clear { min-height: 38px; white-space: nowrap; }
+    .stock-location-filter-result { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 9px; color: #334155; font-size: 11px; font-weight: 720; }
+    .stock-location-table-wrap { max-height: 52vh; border: 1px solid var(--line); border-radius: 13px; overflow: auto; }
+    .stock-location-table { min-width: 560px; }
+    .stock-location-empty { padding: 24px; border: 1px dashed #93c5fd; border-radius: 13px; color: #0c4a6e; background: #f0f9ff; text-align: center; line-height: 1.6; }
+    .stock-location-source { margin: 12px 0 0; color: var(--muted); font-size: 10.5px; }
+
+    dialog { width: min(780px, calc(100vw - 28px)); border: 0; border-radius: 22px; padding: 0; box-shadow: 0 30px 100px rgba(15,23,42,.34); }
+    dialog::backdrop { background: rgba(2, 16, 29, .62); backdrop-filter: blur(4px); }
+    .dialog-head { padding: 20px 22px 16px; color: white; background: linear-gradient(120deg, var(--navy), var(--purple)); }
+    .dialog-head h2 { margin: 0; }
+    .dialog-head p { margin: 5px 0 0; color: rgba(255,255,255,.75); }
+    .dialog-body { padding: 20px 22px; }
+    .notice { border-left: 4px solid #0ea5e9; padding: 12px 14px; background: #f0f9ff; color: #0c4a6e; border-radius: 0 12px 12px 0; font-size: 13px; }
+    .connection-grid { display: grid; gap: 12px; margin-top: 14px; }
+    .connection-grid .field { width: 100%; }
+    .connection-help { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .connection-value { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .advanced-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .advanced-box summary { cursor: pointer; color: var(--muted); font-weight: 730; font-size: 13px; }
+    .json-area { width: 100%; min-height: 220px; resize: vertical; margin-top: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 15px; flex-wrap: wrap; }
+    .toast { position: fixed; right: 20px; bottom: 20px; max-width: min(430px, calc(100vw - 40px)); background: #0f172a; color: white; padding: 13px 15px; border-radius: 12px; box-shadow: var(--shadow); opacity: 0; transform: translateY(14px); pointer-events: none; transition: .22s ease; z-index: 50; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .footer { color: var(--muted); font-size: 12px; padding: 18px 4px 4px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+    /* Calm, responsive design system refresh */
+    ::selection { color: #fff; background: var(--accent); }
+    button, a, input, select, summary { -webkit-tap-highlight-color: transparent; }
+    .app-shell { max-width: 1760px; padding: 24px clamp(16px, 2.2vw, 34px) 40px; }
+    .topbar {
+      min-height: 164px; padding: 28px clamp(22px, 2.7vw, 42px); border: 1px solid rgba(255,255,255,.16);
+      border-radius: 28px; background: linear-gradient(125deg, #123b4a 0%, #15545d 58%, #2d706f 100%);
+      box-shadow: 0 24px 60px rgba(18,59,74,.19); isolation: isolate;
+    }
+    .topbar::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: linear-gradient(105deg, rgba(255,255,255,.055) 1px, transparent 1px);
+      background-size: 42px 42px; mask-image: linear-gradient(90deg, transparent 28%, #000 100%);
+    }
+    .topbar::after {
+      width: 330px; height: 330px; right: -118px; top: -160px;
+      border: 48px solid rgba(255,255,255,.055); box-shadow: 0 0 0 30px rgba(255,255,255,.025);
+    }
+    .brand { max-width: 670px; }
+    .eyebrow { font-size: 11px; letter-spacing: .19em; opacity: .76; }
+    h1 { margin: 8px 0 7px; letter-spacing: -.025em; }
+    .subtitle { max-width: 620px; font-size: 14px; line-height: 1.65; }
+    .top-actions { max-width: 760px; gap: 9px; }
+    .status-pill {
+      min-height: 42px; padding: 9px 13px; border-color: rgba(255,255,255,.18);
+      background: rgba(9,39,47,.20); backdrop-filter: blur(8px); font-weight: 650;
+    }
+    .status-dot { width: 8px; height: 8px; background: #78ddb4; box-shadow: 0 0 0 4px rgba(120,221,180,.14); }
+    .status-dot.syncing { animation: statusPulse 1.15s ease-in-out infinite; }
+    .sap-update-card {
+      min-width: 188px; min-height: 48px; justify-content: center; padding: 8px 13px;
+      border: 1px solid rgba(255,255,255,.24); border-radius: 14px; background: rgba(255,255,255,.95);
+      box-shadow: 0 10px 26px rgba(3,28,34,.14);
+    }
+    .sap-update-label { color: #25717a; }
+    .sap-update-value { color: #3e4f59; }
+
+    .button {
+      min-height: 42px; padding: 10px 15px; border: 1px solid transparent; border-radius: 12px;
+      font-weight: 780; box-shadow: none;
+      transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease, color .18s ease;
+    }
+    .button:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+    .button:active { transform: translateY(0) scale(.98); }
+    .button-primary { color: #164954; background: #fff; border-color: rgba(255,255,255,.65); box-shadow: 0 8px 22px rgba(3,28,34,.12); }
+    .button-primary:hover { background: #f2fbfa; }
+    .button-dark { color: #fff; background: var(--accent-strong); }
+    .button-dark:hover { background: #0f4c52; }
+    .button-soft, .button-light { color: #3c5561; background: #eef4f4; border-color: #dbe7e7; }
+    .button-soft:hover, .button-light:hover { color: #194e55; background: #e1efee; border-color: #c8dddd; }
+    .button-danger { color: #a33c3c; background: #fff0ef; border-color: #f2d5d2; }
+    .button:disabled { box-shadow: none; }
+    #syncFirebase.is-loading::before {
+      content: ""; width: 15px; height: 15px; border: 2px solid rgba(18,75,82,.22);
+      border-top-color: var(--accent-strong); border-radius: 50%; animation: spin .75s linear infinite;
+    }
+    .button:focus-visible, .tab-button:focus-visible, .stock-kpi:focus-visible, .stock-table tbody tr[data-stock-material]:focus-visible,
+    input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+      outline: 3px solid rgba(40,139,142,.28); outline-offset: 2px;
+    }
+
+    .summary-grid { gap: 12px; margin: 18px 0 16px; }
+    .metric {
+      --metric-accent: var(--accent); position: relative; min-height: 126px; overflow: hidden;
+      padding: 20px 20px 18px; border-color: rgba(206,221,225,.9); border-radius: 18px;
+      background: rgba(255,255,255,.88); box-shadow: var(--shadow-sm); backdrop-filter: blur(8px);
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+    .metric::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--metric-accent); }
+    .metric::after { content: ""; position: absolute; width: 80px; height: 80px; right: -36px; top: -40px; border-radius: 50%; background: color-mix(in srgb, var(--metric-accent) 10%, transparent); }
+    .metric:hover { transform: translateY(-3px); border-color: #c1d8d9; box-shadow: 0 14px 34px rgba(26,54,64,.10); }
+    .metric.material { --metric-accent:#207b89; }
+    .metric.service { --metric-accent:#806277; }
+    .metric.permission { --metric-accent:#a0782c; }
+    .metric.total { --metric-accent:#7ad0be; background: linear-gradient(135deg, #164b59, #17686a); box-shadow: 0 15px 34px rgba(18,91,98,.20); }
+    .metric.material .metric-value { color: #176b7a; }
+    .metric.service .metric-value { color: #74566b; }
+    .metric.permission .metric-value { color: #8b651d; }
+    .metric-label { letter-spacing: .07em; }
+    .metric-value { letter-spacing: -.02em; }
+
+    .tabs {
+      position: sticky; top: 10px; z-index: 24; display: grid; grid-template-columns: repeat(4,minmax(max-content,1fr));
+      width: 100%; padding: 6px; border: 1px solid rgba(206,221,225,.92); border-radius: 16px;
+      background: rgba(238,244,244,.90); box-shadow: 0 10px 28px rgba(26,54,64,.08); backdrop-filter: blur(14px);
+    }
+    .tab-button {
+      position: relative; min-height: 43px; padding: 10px 16px; border: 1px solid transparent;
+      border-radius: 11px; color: #5f727d; font-weight: 760;
+      transition: color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    }
+    .tab-button:hover { color: #28525b; background: rgba(255,255,255,.58); }
+    .tab-button:active { transform: scale(.985); }
+    .tab-button.active { color: #174e57; border-color: #dbe7e7; background: #fff; box-shadow: 0 5px 16px rgba(26,54,64,.08); }
+    .tab-button.active::after { content: ""; position: absolute; left: 28%; right: 28%; bottom: 4px; height: 2px; border-radius: 999px; background: var(--accent); }
+    .tab-panel { margin-top: 14px; }
+    .tab-panel.active { animation: panelIn .26s ease both; }
+
+    .card { border-color: rgba(206,221,225,.95); border-radius: 20px; background: rgba(255,255,255,.92); box-shadow: var(--shadow-sm); }
+    .toolbar { min-height: 72px; padding: 14px 16px; border-radius: 20px 20px 0 0; background: linear-gradient(180deg,#fff,#fbfdfd); }
+    .field { border-color: #cfdde1; border-radius: 11px; background: #fbfdfd; transition: border-color .17s ease, box-shadow .17s ease, background-color .17s ease; }
+    .field:hover { border-color: #aac7ca; background: #fff; }
+    .field:focus { border-color: #419497; background: #fff; box-shadow: 0 0 0 4px rgba(65,148,151,.11); outline: 0; }
+    .search { padding-left: 38px; background-image: radial-gradient(circle, transparent 55%, #6c828d 58% 69%, transparent 72%), linear-gradient(#6c828d,#6c828d); background-size: 15px 15px, 7px 2px; background-position: 13px 11px, 26px 25px; background-repeat: no-repeat; }
+    .checkbox { min-height: 38px; padding: 0 4px; }
+    .checkbox input { width: 17px; height: 17px; accent-color: var(--accent); }
+
+    .table-wrap { scrollbar-color: #aac0c5 #eef3f3; scrollbar-width: thin; }
+    .table-wrap::-webkit-scrollbar { width: 10px; height: 10px; }
+    .table-wrap::-webkit-scrollbar-track { background: #eef3f3; }
+    .table-wrap::-webkit-scrollbar-thumb { border: 2px solid #eef3f3; border-radius: 999px; background: #a9bec3; }
+    th, td { border-color: #e2eaed; }
+    thead th { background: #173f4d; }
+    .estimate-table thead th { height: 48px; font-size: 10.5px; text-transform: none; }
+    thead th.material-head { background: #176477; }
+    thead th.service-head { background: #755268; }
+    thead th.permission-head { background: #8c6d32; }
+    thead th.total-head { color: #4d4314; background: #f6e99e; }
+    .estimate-table tbody tr:not(.category-row) { transition: filter .15s ease; }
+    .estimate-table tbody tr:nth-child(even):not(.category-row) td:not(.material-cell):not(.service-cell):not(.permission-cell) { background: #fbfdfd; }
+    tbody tr:hover:not(.category-row) td { filter: brightness(.985); box-shadow: inset 0 1px rgba(32,123,137,.05), inset 0 -1px rgba(32,123,137,.05); }
+    .category-row td { padding: 10px 9px; color: #485038; background: #fffbe1; border-top-color: #ddcd69; }
+    .material-cell { background: #eef9f9; }
+    .service-cell { background: #faf4f7; }
+    .permission-cell { background: #fff9ed; }
+    .qty-input { border-color: #b8cbd0; background: #fff; transition: border-color .17s ease, box-shadow .17s ease; }
+    .qty-input:hover { border-color: #72a8aa; }
+    .qty-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,123,125,.12); outline: 0; }
+    .derived-qty { color: #4d616b; background: #edf3f3; }
+    .permission-select { border-color: #d6c494; color: #6f5521; background: #fffdf8; }
+
+    .settings-intro, .permission-card, .diameter-card, .stock-overview { background: rgba(255,255,255,.94); }
+    .settings-intro { padding: 20px 22px; border-left: 4px solid var(--accent); }
+    .permission-layout { gap: 14px; }
+    .permission-card { position: relative; overflow: hidden; padding: 20px; }
+    .permission-card::after { content: ""; position: absolute; width: 110px; height: 110px; right: -60px; top: -60px; border-radius: 50%; background: rgba(26,123,125,.055); }
+    .utility-tag.pea { color: #66530a; background: #f6e78e; }
+    .utility-tag.mea { color: #315d57; background: #d8eee9; }
+    .formula-box { color: #435863; background: var(--surface-soft); }
+
+    .mapping-summary { gap: 12px; padding: 18px; background: linear-gradient(180deg,#fff,#fbfdfd); }
+    .mini-stat { position: relative; overflow: hidden; padding: 15px; border-color: #dce7e8; background: #fff; }
+    .mini-stat::after { content: ""; position: absolute; inset: auto 0 0 0; height: 3px; background: linear-gradient(90deg,var(--accent),#9cc9c3); }
+
+    .stock-overview { padding: 22px; }
+    .stock-kpi { padding: 15px 15px 15px 19px; border-color: #d9e5e7; border-radius: 14px; background: linear-gradient(145deg,#fff,#f8fbfa); box-shadow: 0 5px 16px rgba(26,54,64,.035); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+    .stock-kpi:hover { transform: translateY(-3px); border-color: #bdd4d5; box-shadow: 0 12px 28px rgba(26,54,64,.09); }
+    .stock-kpi:active { transform: translateY(-1px) scale(.99); }
+    .stock-kpi.enclosure { --stock-accent:#297b67; }
+    .stock-kpi.cable { --stock-accent:#34788c; }
+    .stock-kpi.odf { --stock-accent:#766486; }
+    .stock-kpi.accessory { --stock-accent:#a37145; }
+    .stock-section.enclosure { --stock-accent:#297b67; }
+    .stock-section.cable { --stock-accent:#34788c; }
+    .stock-section.odf { --stock-accent:#766486; }
+    .stock-section.accessory { --stock-accent:#a37145; }
+    .stock-section { scroll-margin-top: 82px; }
+    .stock-section-head { padding: 16px 18px; background: linear-gradient(90deg,color-mix(in srgb,var(--stock-accent) 6%,#fff),#fff 45%); }
+    .stock-table tbody tr[data-stock-material]:hover { background: #f0f8f7; box-shadow: inset 4px 0 var(--accent); }
+    .stock-stat { color: #435963; background: #edf4f3; }
+
+    dialog { border: 1px solid rgba(255,255,255,.58); border-radius: 24px; box-shadow: var(--shadow-lg); }
+    dialog[open] { animation: dialogIn .22s ease both; }
+    dialog::backdrop { background: rgba(13,38,46,.58); backdrop-filter: blur(6px); }
+    .dialog-head { padding: 22px 24px 18px; background: linear-gradient(125deg,#123b4a,#206c6e); }
+    .dialog-close { transition: transform .16s ease, background-color .16s ease; }
+    .dialog-close:hover { transform: rotate(4deg) scale(1.06); background: rgba(255,255,255,.20); }
+    .dialog-body { padding: 22px 24px; }
+    .notice { border-left-color: var(--accent); color: #225965; background: #edf8f7; }
+    .stock-location-metric, .stock-location-filters { background: var(--surface-soft); }
+    .stock-location-empty { border-color: #9ccdcc; color: #1f5960; background: #eff9f8; }
+
+    .toast { display: flex; align-items: flex-start; gap: 10px; right: 22px; bottom: 22px; padding: 14px 17px; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; background: #173f4d; box-shadow: 0 18px 46px rgba(15,44,53,.25); line-height: 1.5; }
+    .toast::before { content: "✓"; display: grid; place-items: center; flex: 0 0 20px; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; color: #174e57; background: #9be0ce; font-size: 12px; font-weight: 900; }
+    .toast[data-tone="danger"] { background: #713e3e; }
+    .toast[data-tone="danger"]::before { content: "!"; color: #713e3e; background: #ffd1ca; }
+
+    @keyframes panelIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes dialogIn { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes statusPulse { 50% { opacity: .55; box-shadow: 0 0 0 7px rgba(120,221,180,.08); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 950px) {
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .top-actions { width: 100%; max-width: none; justify-content: flex-start; }
+      .sap-update-card { min-width: 0; }
+      .summary-grid { grid-template-columns: 1fr 1fr; }
+      .permission-layout { grid-template-columns: 1fr; }
+      .mapping-summary { grid-template-columns: 1fr; }
+      .stock-kpi-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 600px) {
+      .app-shell { padding: 10px; }
+      .topbar { min-height: 0; padding: 22px 18px; border-radius: 20px; }
+      .topbar::after { width: 230px; height: 230px; right: -115px; top: -120px; }
+      .subtitle { font-size: 13px; }
+      .top-actions { display: grid; grid-template-columns: 1fr 1fr; }
+      .top-actions .sap-update-card, .top-actions .status-pill { grid-column: 1 / -1; width: 100%; }
+      .top-actions > .button { width: 100%; padding-inline: 10px; font-size: 12px; }
+      .summary-grid { grid-template-columns: 1fr; }
+      .metric { min-height: 112px; padding: 17px; }
+      .tabs { top: 6px; display: flex; width: calc(100vw - 20px); padding: 5px; overflow-x: auto; scroll-snap-type: x proximity; }
+      .tab-button { flex: 0 0 auto; min-height: 40px; padding: 9px 13px; scroll-snap-align: start; font-size: 12px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .settings-intro { flex-direction: column; }
+      .toolbar { align-items: stretch; }
+      .toolbar-group { width: 100%; }
+      .search { width: 100%; }
+      .stock-kpi-grid { grid-template-columns: 1fr; }
+      .stock-overview-head { align-items: stretch; }
+      .stock-search { width: 100%; }
+      .stock-location-summary { grid-template-columns: 1fr; }
+      .stock-location-filters { grid-template-columns: 1fr 1fr; }
+      .stock-location-filter:first-child { grid-column: 1 / -1; }
+      .stock-location-filter-clear { grid-column: 1 / -1; }
+      dialog { width: calc(100vw - 16px); border-radius: 20px; }
+      .dialog-head, .dialog-body { padding-left: 17px; padding-right: 17px; }
+      .toast { right: 10px; bottom: 10px; max-width: calc(100vw - 20px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+    }
+    @media print {
+      body { background: white; }
+      .top-actions, .tabs, .toolbar, .footer, dialog, .toast { display: none !important; }
+      .app-shell { max-width: none; padding: 0; }
+      .topbar { box-shadow: none; border-radius: 0; print-color-adjust: exact; }
+      .summary-grid { grid-template-columns: repeat(4, 1fr); }
+      .tab-panel { display: none !important; }
+      #ospPanel { display: block !important; }
+      .table-wrap { max-height: none; overflow: visible; }
+      .estimate-table { min-width: 0; font-size: 9px; }
+      thead th { position: static; }
+      .qty-input { border: 0; width: 54px; }
+    }
+  </style>
+  <script type="module">
+(function(){const t=document.createElement("link").relList;if(t&&t.supports&&t.supports("modulepreload"))return;for(const i of document.querySelectorAll('link[rel="modulepreload"]'))o(i);new MutationObserver(i=>{for(const a of i)if(a.type==="childList")for(const s of a.addedNodes)s.tagName==="LINK"&&s.rel==="modulepreload"&&o(s)}).observe(document,{childList:!0,subtree:!0});function r(i){const a={};return i.integrity&&(a.integrity=i.integrity),i.referrerPolicy&&(a.referrerPolicy=i.referrerPolicy),i.crossOrigin==="use-credentials"?a.credentials="include":i.crossOrigin==="anonymous"?a.credentials="omit":a.credentials="same-origin",a}function o(i){if(i.ep)return;i.ep=!0;const a=r(i);fetch(i.href,a)}})();const Z=[{sourceRow:4,item:1,description:"Optical Fiber Cable SM 216C",unit:"",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"",servicePrice:0,remark:"",isCategory:!0},{sourceRow:5,item:1.1,description:"Installation OFC 216C for Aerial",unit:"M",quantity:0,materialPart:"U02ICFARS-0216-BE0",materialMultiplier:1,materialPrice:37.9,serviceCode:"USINSOFC120C_UP",servicePrice:15,remark:"",isCategory:!1},{sourceRow:6,item:1.2,description:"INS OFC in Duct / Conduit / Building",unit:"M",quantity:0,materialPart:"U02ICFARS-0216-BE0",materialMultiplier:1,materialPrice:37.9,serviceCode:"USINSOFCDUCT",servicePrice:18,remark:"",isCategory:!1},{sourceRow:7,item:1.3,description:"Splicing For Enclosure 1-4 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS1_4C",servicePrice:200,remark:"",isCategory:!1},{sourceRow:8,item:1.4,description:"Splicing For Enclosure 6 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS6C",servicePrice:900,remark:"",isCategory:!1},{sourceRow:9,item:1.5,description:"Splicing For Enclosure 8 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS8C",servicePrice:1200,remark:"",isCategory:!1},{sourceRow:10,item:1.6,description:"Splicing For Enclosure 12cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS12C",servicePrice:1800,remark:"",isCategory:!1},{sourceRow:11,item:1.7,description:"Splicing For Enclosure 24 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS24C",servicePrice:3500,remark:"",isCategory:!1},{sourceRow:12,item:1.8,description:"Splicing For Enclosure 36 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS36C",servicePrice:5e3,remark:"",isCategory:!1},{sourceRow:13,item:1.9,description:"Splicing For Enclosure 48 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS48C",servicePrice:6200,remark:"",isCategory:!1},{sourceRow:14,item:"1.10",description:"Splicing For Enclosure 60 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS60C",servicePrice:7200,remark:"",isCategory:!1},{sourceRow:15,item:"1.11",description:"Splicing For Enclosure 72 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS72C",servicePrice:8600,remark:"",isCategory:!1},{sourceRow:16,item:"1.12",description:"Splicing For Enclosure 96 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS96C",servicePrice:9600,remark:"",isCategory:!1},{sourceRow:17,item:"1.13",description:"Splicing For Enclosure 120 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS120C",servicePrice:10800,remark:"",isCategory:!1},{sourceRow:18,item:"1.14",description:"Splicing For Enclosure 144 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS144C",servicePrice:12960,remark:"",isCategory:!1},{sourceRow:19,item:"1.15",description:"Splicing For Enclosure 216 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-X312-XXBK",materialMultiplier:1,materialPrice:9500,serviceCode:"USSPLICEINS216C",servicePrice:19440,remark:"",isCategory:!1},{sourceRow:20,item:"1.16",description:"Splice & OTDR Test OFC 1-4 Core",unit:"Point",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEOTDR1_4C",servicePrice:300,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:21,item:"1.17",description:"No. of Core Splice  >4-12 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>4_12C",servicePrice:180,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:22,item:"1.18",description:"No. of Core Splice  >12-24 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>12_24C",servicePrice:150,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:23,item:"1.19",description:"No. of Core Splice  >24-36 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>24_36C",servicePrice:140,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:24,item:"1.20",description:"No. of Core Splice  >36-48 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>36_48C",servicePrice:130,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:25,item:"1.21",description:"No. of Core Splice  >48-72 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>48_72C",servicePrice:120,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:26,item:"1.22",description:"No. of Core Splice  >72-120 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>72_120C",servicePrice:100,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:27,item:"1.23",description:"No. of Core Splice  120 up",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP120C_UP",servicePrice:90,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:28,item:"1.24",description:"Terminate Fiber 216 Core (Indoor) (ODF Rackmount 72C SC-APC)",unit:"EA",quantity:0,materialPart:"U03ODF-R072-001",materialMultiplier:3,materialPrice:15570,serviceCode:"USSPLICEINS216C",servicePrice:19440,remark:"",isCategory:!1},{sourceRow:29,item:2,description:"Optical Fiber Cable SM 144C",unit:"",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"",servicePrice:0,remark:"",isCategory:!0},{sourceRow:30,item:2.1,description:"Installation OFC 144C for Aerial",unit:"M",quantity:0,materialPart:"U02ICFARS-0144-BE0",materialMultiplier:1,materialPrice:30.1,serviceCode:"USINSOFC120C_UP",servicePrice:15,remark:"",isCategory:!1},{sourceRow:31,item:2.2,description:"INS OFC in Duct / Conduit / Building",unit:"M",quantity:0,materialPart:"U02ICFARS-0144-BE0",materialMultiplier:1,materialPrice:30.1,serviceCode:"USINSOFCDUCT",servicePrice:18,remark:"",isCategory:!1},{sourceRow:32,item:2.3,description:"Splicing For Enclosure 1-4 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-60144-XX0",materialMultiplier:1,materialPrice:3400,serviceCode:"USSPLICEINS1_4C",servicePrice:200,remark:"",isCategory:!1},{sourceRow:33,item:2.4,description:"Splicing For Enclosure 6 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-60144-XX0",materialMultiplier:1,materialPrice:3400,serviceCode:"USSPLICEINS6C",servicePrice:900,remark:"",isCategory:!1},{sourceRow:34,item:2.5,description:"Splicing For Enclosure 8 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-60144-XX0",materialMultiplier:1,materialPrice:3400,serviceCode:"USSPLICEINS8C",servicePrice:1200,remark:"",isCategory:!1},{sourceRow:35,item:2.6,description:"Splicing For Enclosure 12cores",unit:"Point",quantity:0,materialPart:"U03ENCL-60144-XX0",materialMultiplier:1,materialPrice:3400,serviceCode:"USSPLICEINS12C",servicePrice:1800,remark:"",isCategory:!1},{sourceRow:36,item:2.7,description:"Splicing For Enclosure 24 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-60144-XX0",materialMultiplier:1,materialPrice:3400,serviceCode:"USSPLICEINS24C",servicePrice:3500,remark:"",isCategory:!1},{sourceRow:37,item:2.8,description:"Splicing For Enclosure 36 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-60144-XX0",materialMultiplier:1,materialPrice:3400,serviceCode:"USSPLICEINS36C",servicePrice:5e3,remark:"",isCategory:!1},{sourceRow:38,item:2.9,description:"Splicing For Enclosure 48 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-60144-XX0",materialMultiplier:1,materialPrice:3400,serviceCode:"USSPLICEINS48C",servicePrice:6200,remark:"",isCategory:!1},{sourceRow:39,item:"2.10",description:"Splicing For Enclosure 60 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-60144-XX0",materialMultiplier:1,materialPrice:3400,serviceCode:"USSPLICEINS60C",servicePrice:7200,remark:"",isCategory:!1},{sourceRow:40,item:"2.11",description:"Splicing For Enclosure 72 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-60144-XX0",materialMultiplier:1,materialPrice:3400,serviceCode:"USSPLICEINS72C",servicePrice:8600,remark:"",isCategory:!1},{sourceRow:41,item:"2.12",description:"Splicing For Enclosure 96 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-60144-XX0",materialMultiplier:1,materialPrice:3400,serviceCode:"USSPLICEINS96C",servicePrice:9600,remark:"",isCategory:!1},{sourceRow:42,item:"2.13",description:"Splicing For Enclosure 120 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-60144-XX0",materialMultiplier:1,materialPrice:3400,serviceCode:"USSPLICEINS120C",servicePrice:10800,remark:"",isCategory:!1},{sourceRow:43,item:"2.14",description:"Splicing For Enclosure 144 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-60144-XX0",materialMultiplier:1,materialPrice:3400,serviceCode:"USSPLICEINS144C",servicePrice:12960,remark:"",isCategory:!1},{sourceRow:44,item:"2.15",description:"Splice & OTDR Test OFC 1-4 Core",unit:"Point",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEOTDR1_4C",servicePrice:300,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:45,item:"2.16",description:"No. of Core Splice  >4-12 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>4_12C",servicePrice:180,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:46,item:"2.17",description:"No. of Core Splice  >12-24 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>12_24C",servicePrice:150,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:47,item:"2.18",description:"No. of Core Splice  >24-36 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>24_36C",servicePrice:140,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:48,item:"2.19",description:"No. of Core Splice  >36-48 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>36_48C",servicePrice:130,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:49,item:"2.20",description:"No. of Core Splice  >48-72 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>48_72C",servicePrice:120,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:50,item:"2.21",description:"No. of Core Splice  >72-120 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>72_120C",servicePrice:100,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:51,item:"2.22",description:"No. of Core Splice  120 up",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP120C_UP",servicePrice:90,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:52,item:"2.23",description:"Terminate Fiber 144 Core (Indoor) (ODF Rackmount 72C SC-APC)",unit:"EA",quantity:0,materialPart:"U03ODF-R072-001",materialMultiplier:2,materialPrice:9750,serviceCode:"USSPLICEINS144C",servicePrice:12960,remark:"",isCategory:!1},{sourceRow:53,item:3,description:"Optical Fiber Cable SM 60C",unit:"",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"",servicePrice:0,remark:"",isCategory:!0},{sourceRow:54,item:3.1,description:"Installation OFC 60C for Aerial",unit:"M",quantity:0,materialPart:"U02ICFARS-0060-BE0",materialMultiplier:1,materialPrice:22.95,serviceCode:"USINSOFCPMS4_120C",servicePrice:15,remark:"",isCategory:!1},{sourceRow:55,item:3.2,description:"INS OFC in Duct / Conduit / Building",unit:"M",quantity:0,materialPart:"U02ICFARS-0060-BE0",materialMultiplier:1,materialPrice:22.95,serviceCode:"USINSOFCDUCT",servicePrice:18,remark:"",isCategory:!1},{sourceRow:56,item:"3.3",description:"Splicing For Enclosure 1-4 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0060-XXBK",materialMultiplier:1,materialPrice:900,serviceCode:"USSPLICEINS1_4C",servicePrice:200,remark:"",isCategory:!1},{sourceRow:57,item:"3.4",description:"Splicing For Enclosure 6 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0060-XXBK",materialMultiplier:1,materialPrice:900,serviceCode:"USSPLICEINS6C",servicePrice:900,remark:"",isCategory:!1},{sourceRow:58,item:"3.5",description:"Splicing For Enclosure 8 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0060-XXBK",materialMultiplier:1,materialPrice:900,serviceCode:"USSPLICEINS8C",servicePrice:1200,remark:"",isCategory:!1},{sourceRow:59,item:"3.6",description:"Splicing For Enclosure 12cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0060-XXBK",materialMultiplier:1,materialPrice:900,serviceCode:"USSPLICEINS12C",servicePrice:1800,remark:"",isCategory:!1},{sourceRow:60,item:"3.7",description:"Splicing For Enclosure 24 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0060-XXBK",materialMultiplier:1,materialPrice:900,serviceCode:"USSPLICEINS24C",servicePrice:3500,remark:"",isCategory:!1},{sourceRow:61,item:"3.8",description:"Splicing For Enclosure 36 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0060-XXBK",materialMultiplier:1,materialPrice:900,serviceCode:"USSPLICEINS36C",servicePrice:5e3,remark:"",isCategory:!1},{sourceRow:62,item:"3.9",description:"Splicing For Enclosure 48 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0060-XXBK",materialMultiplier:1,materialPrice:900,serviceCode:"USSPLICEINS48C",servicePrice:6200,remark:"",isCategory:!1},{sourceRow:63,item:"3.10",description:"Splicing For Enclosure 60 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0060-XXBK",materialMultiplier:1,materialPrice:900,serviceCode:"USSPLICEINS60C",servicePrice:7200,remark:"",isCategory:!1},{sourceRow:64,item:"3.11",description:"Splice & OTDR Test OFC 1-4 Core",unit:"Point",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEOTDR1_4C",servicePrice:300,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:65,item:"3.12",description:"No. of Core Splice  >4-12 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>4_12C",servicePrice:180,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:66,item:"3.13",description:"No. of Core Splice  >12-24 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>12_24C",servicePrice:150,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:67,item:"3.14",description:"No. of Core Splice  >24-36 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>24_36C",servicePrice:140,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:68,item:"3.15",description:"No. of Core Splice  >36-48 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>36_48C",servicePrice:130,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:69,item:"3.16",description:"No. of Core Splice  >48-72 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>48_72C",servicePrice:120,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:70,item:"3.17",description:"Terminate Fiber 60 Core (Indoor) (ODF Rackmount 72C SC-APC)",unit:"EA",quantity:0,materialPart:"U03ODF-R072-001",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEINS60C",servicePrice:7200,remark:"-",isCategory:!1},{sourceRow:71,item:4,description:"Optical Fiber Cable SM 24C",unit:"",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"",servicePrice:0,remark:"",isCategory:!0},{sourceRow:72,item:4.1,description:"Installation OFC 24C for Aerial",unit:"M",quantity:0,materialPart:"U02ICFARS-0024-BE0",materialMultiplier:1,materialPrice:11.08,serviceCode:"USINSOFCPMS4_120C",servicePrice:15,remark:"",isCategory:!1},{sourceRow:73,item:4.2,description:"INS OFC in Duct / Conduit / Building",unit:"M",quantity:0,materialPart:"U02ICFARS-0024-BE0",materialMultiplier:1,materialPrice:11.08,serviceCode:"USINSOFCDUCT",servicePrice:18,remark:"",isCategory:!1},{sourceRow:74,item:"4.3",description:"Splicing For Enclosure 1-4 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0012-001",materialMultiplier:1,materialPrice:260,serviceCode:"USSPLICEINS1_4C",servicePrice:200,remark:"",isCategory:!1},{sourceRow:75,item:"4.4",description:"Splicing For Enclosure 6 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0012-001",materialMultiplier:1,materialPrice:260,serviceCode:"USSPLICEINS6C",servicePrice:900,remark:"",isCategory:!1},{sourceRow:76,item:"4.5",description:"Splicing For Enclosure 8 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0012-001",materialMultiplier:1,materialPrice:260,serviceCode:"USSPLICEINS8C",servicePrice:1200,remark:"",isCategory:!1},{sourceRow:77,item:"4.6",description:"Splicing For Enclosure 12cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0012-001",materialMultiplier:1,materialPrice:260,serviceCode:"USSPLICEINS12C",servicePrice:1800,remark:"",isCategory:!1},{sourceRow:78,item:"4.7",description:"Splicing For Enclosure 24 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0012-001",materialMultiplier:1,materialPrice:260,serviceCode:"USSPLICEINS24C",servicePrice:3500,remark:"",isCategory:!1},{sourceRow:79,item:"4.8",description:"Splice & OTDR Test OFC 1-4 Core",unit:"Point",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEOTDR1_4C",servicePrice:300,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:80,item:"4.9",description:"No. of Core Splice  >4-12 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>4_12C",servicePrice:180,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:81,item:"4.10",description:"No. of Core Splice  >12-24 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>12_24C",servicePrice:150,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:82,item:"4.11",description:"Terminate Fiber 24 Core (Indoor)",unit:"EA",quantity:0,materialPart:"U03FDFH-2412-2U",materialMultiplier:1,materialPrice:3150,serviceCode:"USSPLICEINS24C",servicePrice:3500,remark:"",isCategory:!1},{sourceRow:83,item:5,description:"Optical Fiber Cable SM 12C",unit:"",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"",servicePrice:0,remark:"",isCategory:!0},{sourceRow:84,item:5.1,description:"Installation OFC 12C for Aerial",unit:"M",quantity:0,materialPart:"U02ICFARS-0012-BE0",materialMultiplier:1,materialPrice:11.41,serviceCode:"USINSOFCPMS4_120C",servicePrice:15,remark:"",isCategory:!1},{sourceRow:85,item:5.2,description:"INS OFC in Duct / Conduit / Building",unit:"M",quantity:0,materialPart:"U02ICFARS-0012-BE0",materialMultiplier:1,materialPrice:11.41,serviceCode:"USINSOFCDUCT",servicePrice:18,remark:"",isCategory:!1},{sourceRow:86,item:5.3,description:"Splicing For Enclosure 1-4 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0012-001",materialMultiplier:1,materialPrice:260,serviceCode:"USSPLICEINS1_4C",servicePrice:200,remark:"",isCategory:!1},{sourceRow:87,item:5.4,description:"Splicing For Enclosure 6 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0012-001",materialMultiplier:1,materialPrice:260,serviceCode:"USSPLICEINS6C",servicePrice:900,remark:"",isCategory:!1},{sourceRow:88,item:5.5,description:"Splicing For Enclosure 8 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0012-001",materialMultiplier:1,materialPrice:260,serviceCode:"USSPLICEINS8C",servicePrice:1200,remark:"",isCategory:!1},{sourceRow:89,item:5.6,description:"Splicing For Enclosure 12cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0012-001",materialMultiplier:1,materialPrice:260,serviceCode:"USSPLICEINS12C",servicePrice:1800,remark:"",isCategory:!1},{sourceRow:90,item:5.7,description:"Splice & OTDR Test OFC 1-4 Core",unit:"Point",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEOTDR1_4C",servicePrice:300,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:91,item:5.8,description:"No. of Core Splice  >4-12 cores",unit:"Core",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEIMP>4_12C",servicePrice:180,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:92,item:5.9,description:"Terminate Fiber 12 Core (Indoor)",unit:"EA",quantity:0,materialPart:"U03FDFH-2412-2U",materialMultiplier:1,materialPrice:3150,serviceCode:"USSPLICEINS12C",servicePrice:1800,remark:"",isCategory:!1},{sourceRow:93,item:6,description:"Optical Fiber Cable SM 2C",unit:"",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"",servicePrice:0,remark:"",isCategory:!0},{sourceRow:94,item:6.1,description:"INS OFC 2C ระยะติดตั้งไม่เกิน 600 เมตร",unit:"M.",quantity:0,materialPart:"U02IDWFAR-0002-XX0",materialMultiplier:1,materialPrice:8.36,serviceCode:"USINSOFC2C_0",servicePrice:2500,remark:"",isCategory:!1},{sourceRow:95,item:6.2,description:"INS OFC 2 Cores ระยะติดตั้งรวมเกิน 600 เมตร",unit:"M.",quantity:0,materialPart:"U02IDWFAR-0002-XX0",materialMultiplier:1,materialPrice:8.36,serviceCode:"USINSOFC2C_1",servicePrice:4.75,remark:"",isCategory:!1},{sourceRow:96,item:6.3,description:"INS OFC in Duct / Conduit / Building",unit:"M.",quantity:0,materialPart:"U02IDWFAR-0002-XX0",materialMultiplier:1,materialPrice:8.36,serviceCode:"USINSOFCDUCT",servicePrice:18,remark:"",isCategory:!1},{sourceRow:97,item:6.4,description:"Splicing For Enclosure 1-4 cores",unit:"Point",quantity:0,materialPart:"U03ENCL-0002-001",materialMultiplier:1,materialPrice:115,serviceCode:"USSPLICEINS1_4C",servicePrice:200,remark:"",isCategory:!1},{sourceRow:98,item:6.5,description:"Splice & OTDR Test OFC 1-4 Core",unit:"Point",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSPLICEOTDR1_4C",servicePrice:300,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:99,item:6.6,description:"Terminate Fiber 1-4 Core (Indoor)",unit:"EA",quantity:0,materialPart:"U03ODFH-0402-XX1",materialMultiplier:1,materialPrice:160,serviceCode:"USSPLICEOTDR1_4C",servicePrice:300,remark:"",isCategory:!1},{sourceRow:100,item:7,description:"Duct / Conduit & Building",unit:"",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"",servicePrice:0,remark:"",isCategory:!0},{sourceRow:101,item:7.1,description:"INS OFC in Duct / Conduit / Building",unit:"M.",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USINSOFCDUCT",servicePrice:18,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:102,item:7.2,description:"Ins OFC ภายในตึกระยะน้อยกว่า 100 เมตร",unit:"M.",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USB09INSOFC_06",servicePrice:180,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:103,item:7.3,description:"Ins OFC ภายในตึกระยะเกิน 100 เมตร ขึ้นไป",unit:"M.",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USB09INSOFC_06.1",servicePrice:150,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:104,item:7.4,description:"Ins OFC ภายในตึก",unit:"M.",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USB09INSOFC_06.2",servicePrice:150,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:105,item:7.5,description:'Flexible Conduit 1/2"',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USFLEX_01",servicePrice:54.75,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:106,item:7.6,description:'Flexible Conduit 3/4"',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USFLEX_03",servicePrice:55.75,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:107,item:7.7,description:'Flexible Conduit 1"',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USFLEX_02",servicePrice:73.75,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:108,item:7.8,description:'EMT conduit 1 x 1/2" inside Building',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USCONDUIT_1",servicePrice:60,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:109,item:7.9,description:'EMT conduit 1 x 3/4" inside Building',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USCONDUIT_2",servicePrice:80,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:110,item:"7.10",description:'EMT conduit 1 x 1" inside Building',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USCONDUIT_3",servicePrice:90,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:111,item:"7.11",description:'HDPE Conduit dia. 20 mm (1/2")',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USCONDUIT_12",servicePrice:49.75,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:112,item:"7.12",description:'HDPE Conduit dia. 25 mm (3/4")',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USCONDUIT_13",servicePrice:63.75,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:113,item:"7.13",description:'HDPE Conduit dia. 32 mm (1")',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USCONDUIT_14",servicePrice:94.6,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:114,item:"7.14",description:'PVC dia. 18 mm 1/2"',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USPVC_18MM",servicePrice:40.9,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:115,item:"7.15",description:'PVC dia. 20 mm (3/4")',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USPVC_20MM",servicePrice:45.9,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:116,item:"7.16",description:'PVC dia. 25 mm (1")',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USPVC_25MM",servicePrice:60.9,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:117,item:"7.17",description:'Rain Tight Flexible Conduit 1/2"',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USRAIN_02",servicePrice:220,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:118,item:"7.18",description:'Rain Tight Flexible Conduit 3/4"',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USRAIN_01",servicePrice:280,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:119,item:"7.19",description:'Rain Tight Flexible Conduit 1"',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USRAIN_03",servicePrice:383.75,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:120,item:"7.20",description:'IMC conduit 1 x 1/2" outside Building',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USCONDUIT_36",servicePrice:90,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:121,item:"7.21",description:'IMC conduit 1 x 3/4" outside Building',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USCONDUIT_38",servicePrice:110,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:122,item:"7.22",description:'IMC conduit 1 x 1" outside Building',unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USCONDUIT_35",servicePrice:150,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:123,item:"7.23",description:"ค่าแรงปิดบ่อ  MH/PB ดูดน้ำ เพื่อร้อยสาย OFC (รวมค่า Mat.)",unit:"PT",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USOPEN_PB-1",servicePrice:1500,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:124,item:"7.24",description:"ค่าตัดและซ่อมพื้นปูนเพื่อฝังท่อ+อุปกรณ์",unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USCUT_REP_ROAD_1",servicePrice:380,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:125,item:"7.25",description:"ค่าแรงงานขุดดินฝัง-กลบ/ค้นหาท่า/ล้างท่อเก่า",unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USCLEANCONDUIT",servicePrice:50,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:126,item:"7.26",description:"ค่า Test ท่อร้อยเชือก",unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USTESTCONDUIT2",servicePrice:6,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:127,item:"7.27",description:"ค่าแรงวาง Sub duct ผ้า",unit:"M",quantity:0,materialPart:"U10MCELL-0028-XX1",materialMultiplier:1,materialPrice:39,serviceCode:"USSUBDUCT",servicePrice:6,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:128,item:8,description:"Remove /Other",unit:"",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"",servicePrice:0,remark:"",isCategory:!0},{sourceRow:129,item:8.1,description:"Remove OFC  ( นำมาใช้งานได้อีก )",unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USREMOVEUSE",servicePrice:4.75,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:130,item:8.2,description:"Remove OFC ทุกเส้น",unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USREMOVEALL",servicePrice:2.5,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:131,item:8.3,description:"Remove AP",unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USREMOVEAP_01",servicePrice:4.75,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:132,item:8.4,description:"Move OFC  to New Pole",unit:"M",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USREMOVE_04",servicePrice:10.4,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:133,item:8.5,description:"รื้อถอน Core OFC& OFC&DW&AP รวมทั้ง MDF DDF ODF ภายใน Site ไม่เกิน 100M.",unit:"Job",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USREMOVE_07",servicePrice:3500,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:134,item:8.6,description:"รื้อถอน/ย้ายแนว OFC  ภายในอาคาร (ไม่เกิน 100 m)",unit:"Site",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USREMOVE_05",servicePrice:800,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:135,item:8.7,description:"ย้ายแนวสายตัดต่อCore OFC/ย้ายCPE ภายในลูกค้า",unit:"Site",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USREMOVEOFC_CPE",servicePrice:3e3,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:136,item:8.8,description:"ติด Sticker (UIH Only)",unit:"ต้น",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USSTICKERONLY",servicePrice:30,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:137,item:8.9,description:"ขึ้นคอนต้นเดิม,ต้นใหม่ มัดรวบ  (ไม่มีตัดต่อ)  ไม่เกิน 500 เมตร",unit:"JOB",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USINSOFCWITHIN500M",servicePrice:1700,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:138,item:"8.10",description:"ขึ้นคอนต้นเดิม,ต้นใหม่ มัดรวบ  (ไม่มีตัดต่อ)  เกิน 500 เมตร",unit:"เมตร",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USINSOFCOVER500M",servicePrice:4,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:139,item:"8.11",description:"ค่า ติดตั้ง Enclosure พร้อม Worm OFC",unit:"PT",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USWORMOFC",servicePrice:600,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:140,item:9,description:"Survey",unit:"",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"",servicePrice:0,remark:"",isCategory:!0},{sourceRow:141,item:9.1,description:"Survey DW, AP, OFC before installation within 4 km_B-1",unit:"Site",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USDTCSURVEY",servicePrice:2e3,remark:"เฉพาะค่าแรง",isCategory:!1},{sourceRow:142,item:9.2,description:"Survey DW, AP, OFC with Permit Drawings._C-1",unit:"Site",quantity:0,materialPart:"",materialMultiplier:1,materialPrice:0,serviceCode:"USDTCSURWITHDRAW",servicePrice:4e3,remark:"เฉพาะค่าแรง",isCategory:!1}],F={apiKey:"AIzaSyAHC-sAuMmtqz0LntL4HpMTrvONhCbRzbM",projectId:"engineering-design-workload"},ee="ospestimate",te="material_prices",ie="https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(F.projectId)+"/databases/"+encodeURIComponent(ee)+"/documents:runQuery",h="fiber-estimator-anonymous-auth-v1",re="https://identitytoolkit.googleapis.com/v1/accounts:signUp?key="+encodeURIComponent(F.apiKey),ae="https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(F.apiKey),oe="https://asia-southeast1-engineering-design-workload.cloudfunctions.net/syncOspPrices",D="fiber-estimator-permission-settings-v1",X="fiber-estimator-permission-providers-v1";let I=null;const x=[{type:"ADSS",size:12,name:"ADSS 12C",diameter:8.7},{type:"ADSS",size:24,name:"ADSS 24C",diameter:8.7},{type:"ADSS",size:48,name:"ADSS 48C",diameter:8.7},{type:"ADSS",size:60,name:"ADSS 60C",diameter:8.7},{type:"ADSS",size:72,name:"ADSS 72C",diameter:10.5},{type:"ADSS",size:96,name:"ADSS 96C",diameter:12},{type:"ADSS",size:120,name:"ADSS 120C",diameter:13.5},{type:"ADSS",size:144,name:"ADSS 144C",diameter:15},{type:"Drop OFC",size:2,name:"Drop OFC 2C",diameter:6.5},{type:"ARSS",size:12,name:"ARSS 12C",diameter:11},{type:"ARSS",size:24,name:"ARSS 24C",diameter:11},{type:"ARSS",size:60,name:"ARSS 60C",diameter:12},{type:"ARSS",size:144,name:"ARSS 144C",diameter:17},{type:"ARSS",size:216,name:"ARSS 216C",diameter:17}],se={PEA:{spanMeters:30,cableRate:900,installRate:40,annualRate:55},MEA:{spanMeters:25,fixedRate:46,diameterRate:4.5}},_={"U02ICFARS-0216-BE0":"U02CFARSS-0216-BE0","U02ICFARS-0144-BE0":"U02CFARSS-0144-BE0","U02ICFARS-0060-BE0":"U02CFARSS-0060-BE0","U02ICFARS-0024-BE0":"U02CFARSS-0024-BE0","U02ICFARS-0012-BE0":"U02CFARSS-0012-BE0","U02IDWFAR-0002-XX0":"U02DWFAR-0002-XX0","U03ENCL-X312-XXBK":"U03ENCL-X312-XXBK","U03ENCL-60144-XX0":"U03ENCL-60144-XX0","U03ENCL-0060-XXBK":"U03ENCL-0060-XXBK","U03ENCL-0012-001":"U03ENCL-0012-001","U03ENCL-0002-001":"U03ENCL-0002-001"},ne=[{material:"U02CFARSS-0216-BE0",description:"OFC 216C ARSS Armored(FRPE) Yellowblue",qty:37160,totalAmount:1888790,price:50.83},{material:"U02CFARSS-0144-BE0",description:"OFC 144C ARSS Armored(FRPE) Yellowblue",qty:112936,totalAmount:3772371,price:33.4},{material:"U02CFARSS-0060-BE0",description:"OFC 60C ARSS Armored(FRPE) Yellowblue",qty:121894,totalAmount:2860720,price:23.47},{material:"U02CFARSS-0024-BE0",description:"OFC 24C ARSS Armored(FRPE) Yellowblue",qty:136708,totalAmount:1688470,price:12.35},{material:"U02CFARSS-0012-BE0",description:"OFC 12C ARSS Armored(FRPE) Yellowblue",qty:571903,totalAmount:6563551,price:11.48},{material:"U02DWFAR-0002-XX0",description:"OFC 2C(F8) (FRPE) Round strand Armored",qty:829094,totalAmount:6347481,price:7.66},{material:"U03ENCL-X312-XXBK",description:"ENCLOSURE Inline for 312 fiber",qty:45,totalAmount:427500,price:9500},{material:"U03ENCL-60144-XX0",description:"Enclosure Inline 60-144 core",qty:252,totalAmount:860062,price:3412.94},{material:"U03ENCL-0060-XXBK",description:"ENCLOSURE Inline for 60 fiber",qty:503,totalAmount:456895,price:908.34},{material:"U03ENCL-0012-001",description:"Inline Closure 12 core",qty:5105,totalAmount:1291497,price:252.99},{material:"U03ENCL-0002-001",description:"Enclosure inline 2 core",qty:2025,totalAmount:237751,price:117.41},{material:"U03FDFH-2412-2U",description:"ODF 24F 12Pig For Rack Mount 2U",qty:20,totalAmount:65164,price:3258.2},{material:"U03ODFH-0402-XX1",description:"ODF 4 Port 2 Pig For Mounting (Set)",qty:1690,totalAmount:320292,price:189.52},{material:"U03ODF-R072-001",description:"ODF 72F 72 Pig For Rack Mount 3U SC-APC",qty:92,totalAmount:453061,price:4924.58},{material:"U10MCELL-0028-XX1",description:"SUBDUCT FF (ผ้า) MAXCELL 28 mm x 1 Cell",qty:43031,totalAmount:1676054,price:38.95}],n={rows:Z.map(e=>({...e,baseMaterialPrice:e.materialPrice,quantity:0,firebaseUpdated:!1,permissionProvider:""})),firebaseRows:[],sapDataUpdatedAt:"",search:"",stockSearch:"",selectedOnly:!1,permissionYear1:0,permissionYear2:0,permissionSettings:null},f=new Intl.NumberFormat("th-TH",{style:"currency",currency:"THB",minimumFractionDigits:2}),p=new Intl.NumberFormat("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2}),k=new Intl.NumberFormat("th-TH",{maximumFractionDigits:2}),d=e=>String(e??"").replace(/[&<>'"]/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"})[t]);function v(e){const t=document.getElementById("toast");t.dataset.tone=/ไม่สำเร็จ|ไม่พบ|ผิดพลาด|กรุณา|ยังไม่/.test(String(e))?"danger":"default",t.textContent=e,t.classList.add("show"),clearTimeout(v.timer),v.timer=setTimeout(()=>t.classList.remove("show"),3200)}function H(e,t){const r=new Map(e.filter(i=>i.material&&Number.isFinite(i.price)).map(i=>[i.material.trim().toUpperCase(),i]));let o=0;n.rows.forEach(i=>{i.materialPrice=i.baseMaterialPrice,i.firebaseUpdated=!1;const a=_[i.materialPart]||i.materialPart,s=a?r.get(String(a).toUpperCase()):null,c=Math.max(1,Number(i.materialMultiplier)||1);s&&(i.materialPrice=s.price*c,i.firebaseUpdated=!0,o+=1)}),n.firebaseRows=e,n.sapDataUpdatedAt=String(e.find(i=>i.sapDataUpdatedAt)?.sapDataUpdatedAt||"").trim(),ce(),document.getElementById("priceStatus").textContent=t,M(),ke(),J(),R(),v("อัปเดตราคาแล้ว "+o+" แถว จาก "+r.size+" Material")}function ce(){const e=document.getElementById("sapDataUpdate"),t=n.sapDataUpdatedAt;if(!t){e.textContent="ยังไม่มีข้อมูล";return}const r=new Date(t);if(Number.isNaN(r.getTime())){e.textContent=t;return}e.textContent=new Intl.DateTimeFormat("th-TH-u-ca-gregory",{day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(r)}function q(e){if(!(!e||typeof e!="object")){if("nullValue"in e)return null;if("stringValue"in e)return e.stringValue;if("integerValue"in e)return Number(e.integerValue);if("doubleValue"in e)return Number(e.doubleValue);if("booleanValue"in e)return!!e.booleanValue;if("timestampValue"in e)return e.timestampValue;if("arrayValue"in e)return(e.arrayValue.values||[]).map(q);if("mapValue"in e)return Object.fromEntries(Object.entries(e.mapValue.fields||{}).map(([t,r])=>[t,q(r)]))}}function le(e){const t=Object.fromEntries(Object.entries(e.fields||{}).map(([a,s])=>[a,q(s)])),r=decodeURIComponent(String(e.name||"").split("/").pop()||""),o=String(t.materialCode??t.material??t.Material??r).trim(),i=Number(t.unitPrice??t.price??t["Unit Price"]);return{material:o,description:String(t.description??t.Description??"").trim(),qty:Number(t.qty??t.quantity??t.Qty??0),totalAmount:Number(t.totalAmount??t.amount??t["Total Amount"]??0),price:i,locations:ue(t),sapDataUpdatedAt:String(t.sapDataUpdatedAt??t.lastupdated??t.Lastupdated??"").trim()}}function w(e,t){for(const r of t){const o=e?.[r];if(o!=null&&String(o).trim()!=="")return o}return""}function me(e){if(!e||typeof e!="object")return null;const t=String(w(e,["plant","Plant","plantCode","Plant Code","plant_code"])).trim(),r=String(w(e,["storageLocation","StorageLocation","Storage Location","storage","Storage","sloc","SLoc","location"])).trim(),o=Number(w(e,["qty","Qty","quantity","Quantity","stockQty","Stock Qty","unrestrictedStock","Unrestricted Stock"]));return!t&&!r||!Number.isFinite(o)||o===0?null:{plant:t,storageLocation:r,qty:o}}function ue(e){const t=[],r=e.locations??e.stockLocations??e.locationBreakdown;Array.isArray(r)&&r.forEach(i=>{const a=me(i);a&&t.push(a)}),Object.entries(e).forEach(([i,a])=>{if(/^H\d{3}$/i.test(i)){const s=Number(a);Number.isFinite(s)&&s!==0&&t.push({plant:i.toUpperCase(),storageLocation:"",qty:s})}});const o=new Map;return t.forEach(i=>o.set((i.plant+"|"+i.storageLocation).toUpperCase(),i)),[...o.values()].sort((i,a)=>String(i.plant).localeCompare(String(a.plant),"en")||String(i.storageLocation).localeCompare(String(a.storageLocation),"en"))}function de(){if(I)return I;try{const e=JSON.parse(localStorage.getItem(h)||"null");e&&typeof e=="object"&&(I=e)}catch{I=null}return I}function Ce(e){I=e;try{localStorage.setItem(h,JSON.stringify(e))}catch{}return e}function pe(){I=null;try{localStorage.removeItem(h)}catch{}}async function K(e,t){const r=await fetch(e,t),o=await r.json().catch(()=>({}));if(!r.ok){const i=new Error(o?.error?.message||"Firebase Authentication HTTP "+r.status);throw i.code=o?.error?.status||String(r.status),i}return o}function j(e){const t=e.idToken||e.access_token,r=e.refreshToken||e.refresh_token,o=Number(e.expiresIn||e.expires_in||3600);if(!t||!r)throw new Error("Firebase Authentication ไม่ส่งโทเคนกลับมา");return Ce({idToken:t,refreshToken:r,expiresAt:Date.now()+Math.max(60,o)*1e3})}async function Pe(){const e=await K(re,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({returnSecureToken:!0}),cache:"no-store"});return j(e)}async function Se(e){const t=new URLSearchParams({grant_type:"refresh_token",refresh_token:e}),r=await K(ae,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:t,cache:"no-store"});return j(r)}async function V(){const e=de();if(e?.idToken&&Number(e.expiresAt)>Date.now()+6e4)return e.idToken;if(e?.refreshToken)try{return(await Se(e.refreshToken)).idToken}catch{pe()}return(await Pe()).idToken}function ye(e){const t=String(e?.code||""),r=String(e?.message||e||"ไม่ทราบสาเหตุ");return/operation.not.allowed|admin.restricted.operation/i.test(t+r)?"ยังไม่ได้เปิด Anonymous Authentication ใน Firebase":/permission.denied|403/i.test(t+r)?"ตรวจ Firestore Rules ให้ผู้ใช้ที่ยืนยันตัวตนอ่าน material_prices ได้ และตรวจว่า App Check ยังไม่ Enforce":/not-found/i.test(t+r)?"ไม่พบฐานข้อมูล ospestimate หรือ collection material_prices":/unavailable|network|failed to fetch/i.test(t+r)?"เชื่อมต่อ Firebase ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต":r.length>220?r.slice(0,220)+"…":r}function L(e){const t=document.getElementById("syncFirebase");t.disabled=e,t.classList.toggle("is-loading",e),t.setAttribute("aria-busy",String(e)),document.querySelector(".status-dot")?.classList.toggle("syncing",e),t.textContent=e?"กำลังอัปเดต Power BI → Firebase…":"↻ อัปเดตราคาจาก Power BI"}async function fe(){L(!0),document.getElementById("priceStatus").textContent="Firebase · กำลังยืนยันตัวตน";try{const e=await V();document.getElementById("priceStatus").textContent="Power BI · กำลังดึง Mat Unit Price";const t=await fetch(oe,{method:"POST",mode:"cors",credentials:"omit",headers:{"Content-Type":"application/json","X-Firebase-Token":e},body:"{}",cache:"no-store"}),r=await t.json().catch(()=>({}));if(!t.ok)throw new Error(r?.error||"Sync HTTP "+t.status);document.getElementById("priceStatus").textContent="Firebase · บันทึกแล้ว "+Number(r.count||0).toLocaleString("th-TH")+" Material",await z()}catch(e){console.error("Power BI to Firebase sync failed",e?.name||"Error"),document.getElementById("priceStatus").textContent="Power BI → Firebase · อัปเดตไม่สำเร็จ";const t=String(e?.message||e||"ไม่ทราบสาเหตุ");v("อัปเดตไม่สำเร็จ: "+(t.length>220?t.slice(0,220)+"…":t))}finally{L(!1)}}async function z(){L(!0),document.getElementById("priceStatus").textContent="Firebase · กำลังยืนยันตัวตน";try{const e=await V();document.getElementById("priceStatus").textContent="Firebase · กำลังอัปเดต";const t=new URL(ie);t.searchParams.set("key",F.apiKey);const r=await fetch(t,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+e},body:JSON.stringify({structuredQuery:{from:[{collectionId:te}]}}),cache:"no-store"}),o=await r.json().catch(()=>({}));if(!r.ok){const s=new Error(o?.error?.message||"Firebase HTTP "+r.status);throw s.code=o?.error?.status||String(r.status),s}const a=(Array.isArray(o)?o:[]).map(s=>s.document).filter(Boolean).map(le).filter(s=>s.material&&Number.isFinite(s.price));if(!a.length){document.getElementById("priceStatus").textContent="Firebase · เชื่อมต่อแล้ว (ไม่มีข้อมูลราคา)",v("เชื่อมต่อ Firebase สำเร็จ แต่ collection material_prices ยังไม่มีข้อมูล");return}H(a,"Firebase · อัปเดต "+new Date().toLocaleString("th-TH"))}catch(e){console.error("Firebase update failed",e?.code||e?.name||"Error"),document.getElementById("priceStatus").textContent="Firebase · อัปเดตไม่สำเร็จ",v("อัปเดตไม่สำเร็จ: "+ye(e))}finally{L(!1)}}function N(e){const t=Number(e.quantity)||0,r=String(e.item)==="6.1",o=r?Math.min(t,600):t,i=r?t>0?1:0:t,a=e.remark==="เฉพาะค่าแรง"?0:o*(Number(e.materialPrice)||0),s=e.remark==="เฉพาะค่าอุปกรณ์"?0:i*(Number(e.servicePrice)||0);return{material:a,service:s,total:a+s}}function g(e){return String(e.item)==="6.1"}function U(e){return String(e.item)==="6.2"}function Q(){const e=n.rows.find(g),t=n.rows.find(U);!e||!t||(t.quantity=Math.max(0,(Number(e.quantity)||0)-600))}function ge(e){for(let t=e-1;t>=0;t-=1)if(n.rows[t].isCategory)return n.rows[t];return null}function Y(e,t){if(/DUCT|CONDUIT|BUILDING/i.test(String(e.description||""))||U(e)||String(e.unit||"").trim().toUpperCase().replace(/\.$/,"")!=="M"&&!g(e))return null;const i=[ge(t)?.description,e.description,e.materialPart].filter(Boolean).join(" ").toUpperCase(),a=i.match(/\b(\d+)\s*C\b/);if(!a)return null;const s=Number(a[1]),c=/DROP|DWF/.test(i)?"Drop OFC":/ADSS/.test(i)?"ADSS":"ARSS";return x.find(l=>l.type===c&&l.size===s)||null}function b(e,t){const r=Y(e,t),o=r&&["PEA","MEA"].includes(e.permissionProvider)?e.permissionProvider:"",i=Math.max(0,Number(e.quantity)||0);if(!r||!o||!i)return{fiber:r,provider:o,spans:0,year1:0,year2:0};const a=n.permissionSettings[o],s=Math.ceil(i/a.spanMeters);let c=0,l=0;return o==="PEA"?(l=a.annualRate*s,c=a.cableRate*(i/1e3)*r.diameter+a.installRate*s+l):(l=a.diameterRate*r.diameter*s,c=a.fixedRate*s+l),{fiber:r,provider:o,spans:s,year1:c,year2:l}}function O(e){const t=n.rows[e],r=document.querySelector('#estimateBody tr[data-index="'+e+'"]');if(!t||!r)return;const o=N(t),i=b(t,e),a=r.querySelector("[data-derived-qty]");a&&(a.textContent=(Number(t.quantity)||0).toLocaleString("th-TH",{maximumFractionDigits:2})),r.querySelector("[data-material-amount]").textContent=p.format(o.material),r.querySelector("[data-service-amount]").textContent=p.format(o.service);const s=r.querySelector("[data-permission-year1]"),c=r.querySelector("[data-permission-year2]");s&&(s.textContent=t.permissionProvider?p.format(i.year1):"—"),c&&(c.textContent=t.permissionProvider?p.format(i.year2):"—"),r.querySelector("[data-row-total] strong").textContent=p.format(o.total+i.year1)}function M(){const e=document.getElementById("estimateBody"),t=n.search.toLowerCase();let r="",o="",i="";n.rows.forEach((a,s)=>{if(a.isCategory){r=a.description;return}const c=[a.description,a.materialPart,a.serviceCode,r].join(" ").toLowerCase();if(t&&!c.includes(t)||n.selectedOnly&&!(Number(a.quantity)>0))return;if(r&&r!==o){const S=n.rows.slice(0,s).reverse().find(y=>y.isCategory);S&&(i+='<tr class="category-row"><td class="item-cell">'+d(S.item)+'</td><td colspan="14">'+d(S.description)+"</td></tr>",o=r)}const l=N(a),u=b(a,s),m=a.firebaseUpdated?"price-updated":"",C=U(a)?'<div class="qty-stack"><span class="derived-qty" data-derived-qty="'+s+'">'+(Number(a.quantity)||0).toLocaleString("th-TH",{maximumFractionDigits:2})+"</span><small>ส่วนเกิน 600 ม. อัตโนมัติ</small></div>":'<div class="qty-stack"><input class="qty-input" type="number" min="0" step="any" value="'+(a.quantity||"")+'" data-qty="'+s+'" aria-label="'+(g(a)?"ระยะติดตั้งรวม":"จำนวน "+d(a.description))+'">'+(g(a)?"<small>ระยะรวม (ม.)</small>":"")+"</div>",P=u.fiber?'<select class="permission-select" data-permission-provider="'+s+'" title="'+d(u.fiber.name)+'"><option value=""'+(u.provider?"":" selected")+'>ไม่คิด</option><option value="PEA"'+(u.provider==="PEA"?" selected":"")+'>PEA</option><option value="MEA"'+(u.provider==="MEA"?" selected":"")+">MEA</option></select>":'<span class="permission-na">'+(U(a)?"ร่วมกับ 6.1":"—")+"</span>";i+='<tr data-index="'+s+'"><td class="item-cell">'+d(a.item)+'</td><td class="description-cell">'+d(a.description)+'</td><td class="unit-cell">'+d(a.unit)+'</td><td class="number">'+C+'</td><td class="permission-cell">'+P+'</td><td class="number permission-cell permission-amount" data-permission-year1="'+s+'">'+(u.provider?p.format(u.year1):"—")+'</td><td class="number permission-cell permission-amount" data-permission-year2="'+s+'">'+(u.provider?p.format(u.year2):"—")+'</td><td class="code-cell material-cell">'+d(a.materialPart||"-")+'</td><td class="number material-cell '+m+'">'+p.format(a.materialPrice||0)+'</td><td class="number material-cell" data-material-amount="'+s+'">'+p.format(l.material)+'</td><td class="code-cell service-cell">'+d(a.serviceCode||"-")+'</td><td class="number service-cell">'+p.format(a.servicePrice||0)+'</td><td class="number service-cell" data-service-amount="'+s+'">'+p.format(l.service)+'</td><td class="number" data-row-total="'+s+'"><strong>'+p.format(l.total+u.year1)+'</strong></td><td class="remark">'+d(a.remark||"")+"</td></tr>"}),e.innerHTML=i||'<tr><td colspan="15" style="text-align:center;padding:32px;color:#64748b">ไม่พบรายการ</td></tr>',e.querySelectorAll("[data-qty]").forEach(a=>a.addEventListener("input",s=>{const c=Number(s.target.dataset.qty);n.rows[c].quantity=Math.max(0,Number(s.target.value)||0),g(n.rows[c])&&Q(),O(c),g(n.rows[c])&&O(n.rows.findIndex(U)),R(),$()})),e.querySelectorAll("[data-permission-provider]").forEach(a=>a.addEventListener("change",s=>{const c=Number(s.target.dataset.permissionProvider);n.rows[c].permissionProvider=s.target.value,Fe(),M(),R()}))}function R(){let e=0,t=0,r=0,o=0,i=0;n.rows.forEach((a,s)=>{const c=N(a);e+=c.material,t+=c.service;const l=b(a,s);r+=l.year1,o+=l.year2,l.provider&&(i+=1)}),n.permissionYear1=r,n.permissionYear2=o,document.getElementById("materialTotal").textContent=f.format(e),document.getElementById("serviceTotal").textContent=f.format(t),document.getElementById("permissionTotal").textContent=f.format(r),document.getElementById("permissionMetricNote").textContent=i?i.toLocaleString("th-TH")+" รายการ · ปีถัดไป "+f.format(o):"เลือก PEA / MEA ที่รายการสายด้านล่าง",document.getElementById("grandTotal").textContent=f.format(e+t+r)}function ve(){document.getElementById("diameterBody").innerHTML=x.map(e=>"<tr><td>"+d(e.type)+'</td><td class="number">'+e.size+"</td><td>"+d(e.name)+'</td><td class="number">'+p.format(e.diameter)+"</td></tr>").join("")}function W(){return JSON.parse(JSON.stringify(se))}function Ee(){const e=W();try{const t=JSON.parse(localStorage.getItem(D)||"null");["PEA","MEA"].forEach(r=>Object.keys(e[r]).forEach(o=>{const i=Number(t?.[r]?.[o]);Number.isFinite(i)&&i>=0&&(o!=="spanMeters"||i>0)&&(e[r][o]=i)}))}catch{}return e}function B(){try{localStorage.setItem(D,JSON.stringify(n.permissionSettings))}catch{}document.getElementById("permissionSettingsStatus").textContent="บันทึกอัตโนมัติแล้ว"}function A(){document.querySelectorAll("[data-permission-setting]").forEach(r=>{const[o,i]=r.dataset.permissionSetting.split(".");r.value=n.permissionSettings[o][i]});const e=n.permissionSettings.PEA,t=n.permissionSettings.MEA;document.getElementById("peaFormulaText").innerHTML="<strong>ปีแรก</strong> = (ระยะทาง ÷ 1,000 × เส้นผ่านศูนย์กลาง × "+p.format(e.cableRate)+") + (จำนวนช่วง × "+p.format(e.installRate)+") + (จำนวนช่วง × "+p.format(e.annualRate)+")<br><strong>ปีถัดไป</strong> = จำนวนช่วง × "+p.format(e.annualRate),document.getElementById("meaFormulaText").innerHTML="<strong>ปีแรก</strong> = (จำนวนช่วง × "+p.format(t.fixedRate)+") + (จำนวนช่วง × เส้นผ่านศูนย์กลาง × "+p.format(t.diameterRate)+")<br><strong>ปีถัดไป</strong> = จำนวนช่วง × เส้นผ่านศูนย์กลาง × "+p.format(t.diameterRate)}function Ie(){document.querySelectorAll("[data-permission-setting]").forEach(e=>e.addEventListener("input",t=>{const[r,o]=t.target.dataset.permissionSetting.split("."),i=o==="spanMeters"?1:0;n.permissionSettings[r][o]=Math.max(i,Number(t.target.value)||i),B(),A(),M(),R()})),document.getElementById("resetPermissionSettings").addEventListener("click",()=>{n.permissionSettings=W(),B(),A(),M(),R(),v("คืนค่าสูตรค่าพาดสายเริ่มต้นแล้ว")})}function Ue(e){const t=[e.material,e.description].filter(Boolean).join(" ").toUpperCase();return/ENCL|ENCLOSURE|CLOSURE/.test(t)?"enclosure":/ODF|FDF|FIBER DISTRIBUTION|PATCH PANEL|TERMINATION BOX/.test(t)?"odf":/\bOFC\b|CABLE|ARSS|ADSS|DWF|FIBER OPTIC/.test(t)?"cable":"accessory"}function Me(e){const t=n.firebaseRows.find(i=>String(i.material).toUpperCase()===String(e).toUpperCase());if(!t)return;const r=(Array.isArray(t.locations)?t.locations:[]).slice().sort((i,a)=>String(i.plant||"").localeCompare(String(a.plant||""),"en",{numeric:!0})||String(i.storageLocation||"").localeCompare(String(a.storageLocation||""),"en",{numeric:!0})),o=r.reduce((i,a)=>i+(Number(a.qty)||0),0);if(document.getElementById("stockLocationTitle").textContent="ตำแหน่งอุปกรณ์ · "+t.material,document.getElementById("stockLocationDescription").textContent=t.description||"รายละเอียดตำแหน่ง Stock",document.getElementById("stockLocationMaterial").textContent=t.material,document.getElementById("stockLocationTotal").textContent=k.format(t.qty||o||0),document.getElementById("stockLocationCount").textContent=r.length.toLocaleString("th-TH")+" แห่ง",document.getElementById("stockLocationContent").innerHTML=r.length?'<div class="stock-location-filters"><label class="stock-location-filter">ค้นหา<input class="field" id="stockLocationSearch" type="search" placeholder="Plant หรือ Storage Location" autocomplete="off"></label><label class="stock-location-filter">Plant<select class="field" id="stockLocationPlant"><option value="">ทุก Plant</option></select></label><label class="stock-location-filter">Storage Location<select class="field" id="stockLocationStorage"><option value="">ทุก Location</option></select></label><button class="button button-light stock-location-filter-clear" id="stockLocationFilterClear" type="button">ล้างตัวกรอง</button></div><p class="stock-location-filter-result"><span id="stockLocationFilterCount"></span><span id="stockLocationFilterQty"></span></p><div class="stock-location-table-wrap"><table class="simple-table stock-location-table"><thead><tr><th>Plant</th><th>Storage Location</th><th>Stock Qty</th></tr></thead><tbody id="stockLocationRows"></tbody></table></div>':'<div class="stock-location-empty"><strong>ยังไม่มีรายละเอียด Plant / Storage Location ใน Firebase</strong><br>หน้า Stock พร้อมแสดงตำแหน่งแล้ว และจะแสดงอัตโนมัติเมื่อการซิงก์ Power BI ส่งข้อมูล locations เข้ามา</div>',r.length){const i=document.getElementById("stockLocationSearch"),a=document.getElementById("stockLocationPlant"),s=document.getElementById("stockLocationStorage"),c=C=>[...new Set(C.filter(Boolean))].sort((P,S)=>String(P).localeCompare(String(S),"en",{numeric:!0})),l=(C,P)=>'<option value="'+d(C)+'">'+d(P)+"</option>";c(r.map(C=>C.plant)).forEach(C=>a.insertAdjacentHTML("beforeend",l(C,C)));const u=()=>{const C=s.value,P=c(r.filter(S=>!a.value||S.plant===a.value).map(S=>S.storageLocation));s.innerHTML=l("","ทุก Location")+P.map(S=>l(S,S)).join(""),P.includes(C)&&(s.value=C)},m=()=>{const C=i.value.trim().toLowerCase(),P=r.filter(y=>(!a.value||y.plant===a.value)&&(!s.value||y.storageLocation===s.value)&&(!C||[y.plant,y.storageLocation].join(" ").toLowerCase().includes(C))),S=P.reduce((y,G)=>y+(Number(G.qty)||0),0);document.getElementById("stockLocationCount").textContent=P.length.toLocaleString("th-TH")+" / "+r.length.toLocaleString("th-TH")+" แห่ง",document.getElementById("stockLocationFilterCount").textContent="ผลลัพธ์ "+P.length.toLocaleString("th-TH")+" ตำแหน่ง",document.getElementById("stockLocationFilterQty").textContent="Stock "+k.format(S),document.getElementById("stockLocationRows").innerHTML=P.length?P.map(y=>'<tr><td class="code-cell">'+d(y.plant||"—")+'</td><td class="code-cell">'+d(y.storageLocation||"—")+'</td><td class="number"><strong>'+k.format(y.qty||0)+"</strong></td></tr>").join(""):'<tr><td colspan="3" class="stock-empty">ไม่พบตำแหน่งที่ตรงกับตัวกรอง</td></tr>'};u(),i.addEventListener("input",m),a.addEventListener("change",()=>{u(),m()}),s.addEventListener("change",m),document.getElementById("stockLocationFilterClear").addEventListener("click",()=>{i.value="",a.value="",u(),s.value="",m(),i.focus()}),m()}document.getElementById("stockLocationDialog").showModal()}function Re(e){e.querySelectorAll("[data-stock-material]").forEach(t=>{const r=()=>Me(t.dataset.stockMaterial);t.addEventListener("click",r),t.addEventListener("keydown",o=>{(o.key==="Enter"||o.key===" ")&&(o.preventDefault(),r())})})}function J(){const e=[{key:"enclosure",suffix:"Enclosure"},{key:"cable",suffix:"Cable"},{key:"odf",suffix:"Odf"},{key:"accessory",suffix:"Accessory"}],t=n.stockSearch.trim().toLowerCase(),r=n.firebaseRows.filter(o=>!t||[o.material,o.description].join(" ").toLowerCase().includes(t));document.getElementById("stockFreshness").textContent=n.sapDataUpdatedAt?"SAP Data Update · "+document.getElementById("sapDataUpdate").textContent:"Firebase · "+n.firebaseRows.length.toLocaleString("th-TH")+" รายการ",e.forEach(o=>{const i=r.filter(m=>Ue(m)===o.key).sort((m,C)=>String(m.material).localeCompare(String(C.material),"en")),a=i.reduce((m,C)=>m+(Number(C.qty)||0),0),s=i.reduce((m,C)=>m+(Number(C.totalAmount)||0),0),c=i.length.toLocaleString("th-TH")+" รายการ",l="Stock "+k.format(a);document.getElementById("stock"+o.suffix+"Count").textContent=c,document.getElementById("stock"+o.suffix+"Qty").textContent=l,document.getElementById("stock"+o.suffix+"SectionCount").textContent=c,document.getElementById("stock"+o.suffix+"SectionQty").textContent=l,document.getElementById("stock"+o.suffix+"SectionValue").textContent="มูลค่า "+f.format(s);const u=document.getElementById("stock"+o.suffix+"Body");u.innerHTML=i.length?i.map(m=>'<tr data-stock-material="'+d(m.material)+'" tabindex="0" role="button" aria-label="ดูตำแหน่ง Stock ของ '+d(m.material)+'"><td class="code-cell"><div class="stock-code-wrap"><span>'+d(m.material)+'</span><span class="stock-location-hint">ดูตำแหน่ง ›</span></div></td><td>'+d(m.description||"-")+'</td><td class="number">'+k.format(m.qty||0)+'</td><td class="number">'+f.format(m.price||0)+'</td><td class="number"><strong>'+f.format(m.totalAmount||0)+"</strong></td></tr>").join(""):'<tr><td class="stock-empty" colspan="5">ไม่พบข้อมูลในประเภทนี้</td></tr>',Re(u)})}function ke(){const e=new Map;n.rows.filter(i=>i.materialPart).forEach(i=>{e.has(i.materialPart)||e.set(i.materialPart,{row:i,multipliers:new Set}),e.get(i.materialPart).multipliers.add(Math.max(1,Number(i.materialMultiplier)||1))});const t=new Map(n.firebaseRows.map(i=>[String(i.material).toUpperCase(),i]));let r=0;const o=[...e.values()].map(i=>{const a=i.row,s=_[a.materialPart]||a.materialPart,c=t.get(String(s).toUpperCase());c&&r++;const l=[...i.multipliers].sort((u,m)=>u-m).filter(u=>u>1).map(u=>"×"+u).join(", ");return'<tr><td class="code-cell">'+d(a.materialPart)+'</td><td class="code-cell">'+d(c?s+(l?" ("+l+")":""):"-")+"</td><td>"+d(c?.description||a.description)+'</td><td class="number">'+p.format(a.baseMaterialPrice)+'</td><td class="number">'+(c?p.format(c.price):"-")+"</td><td>"+(c?'<span class="badge ok">● จับคู่แล้ว</span>':'<span class="badge warn">● ใช้ราคาเดิม</span>')+"</td></tr>"}).join("");document.getElementById("mappingBody").innerHTML=o,document.getElementById("uniquePartCount").textContent=e.size,document.getElementById("matchedPartCount").textContent=r,document.getElementById("unmatchedPartCount").textContent=e.size-r}function $(){try{localStorage.setItem("fiber-estimator-qty",JSON.stringify(n.rows.map(e=>e.quantity)))}catch{}}function Le(){try{const r=JSON.parse(localStorage.getItem("fiber-estimator-qty"));Array.isArray(r)&&r.forEach((o,i)=>{n.rows[i]&&(n.rows[i].quantity=Number(o)||0)})}catch{}const e=n.rows.find(g),t=n.rows.find(U);e&&t&&!(Number(e.quantity)>0)&&Number(t.quantity)>0&&(e.quantity=Number(t.quantity)+600),Q()}function Fe(){try{localStorage.setItem(X,JSON.stringify(n.rows.map(e=>e.permissionProvider||"")))}catch{}}function Ne(){try{const r=JSON.parse(localStorage.getItem(X));Array.isArray(r)&&r.forEach((o,i)=>{n.rows[i]&&["PEA","MEA"].includes(o)&&(n.rows[i].permissionProvider=o)})}catch{}const e=n.rows.find(g),t=n.rows.find(U);e&&t&&(!e.permissionProvider&&t.permissionProvider&&(e.permissionProvider=t.permissionProvider),t.permissionProvider=""),n.rows.forEach((r,o)=>{Y(r,o)||(r.permissionProvider="")})}function be(e){const t=String(e??"");return/[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t}function we(){const e=["Item","Description","Unit","QTY","Permission Provider","Fiber Type","Permission Year 1","Permission Year 2","Material Part","Material Unit Price","Material Amount","Service Code","Service Unit Price","Service Amount","Total First Year","Remark"],t=n.rows.map((a,s)=>({row:a,index:s})).filter(({row:a})=>!a.isCategory&&a.quantity>0).map(({row:a,index:s})=>{const c=N(a),l=b(a,s);return[a.item,a.description,a.unit,a.quantity,l.provider,l.fiber?.name||"",l.year1,l.year2,a.materialPart,a.materialPrice,c.material,a.serviceCode,a.servicePrice,c.service,c.total+l.year1,a.remark]});if(!t.length){v("กรุณาใส่จำนวนอย่างน้อย 1 รายการ");return}const r="\uFEFF"+[e,...t].map(a=>a.map(be).join(",")).join(`
+`),o=new Blob([r],{type:"text/csv;charset=utf-8"}),i=document.createElement("a");i.href=URL.createObjectURL(o),i.download="OSP_Estimate_"+new Date().toISOString().slice(0,10)+".csv",i.click(),URL.revokeObjectURL(i.href)}const E=[...document.querySelectorAll(".tab-button")];function T(e,t=!1){E.forEach(r=>{const o=r===e;r.classList.toggle("active",o),r.setAttribute("aria-selected",String(o)),r.tabIndex=o?0:-1;const i=document.getElementById(r.dataset.tab);i.classList.toggle("active",o),i.hidden=!o}),t&&e.focus()}E.forEach((e,t)=>{e.addEventListener("click",()=>T(e)),e.addEventListener("keydown",r=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(r.key))return;r.preventDefault();let i=t;r.key==="ArrowRight"&&(i=(t+1)%E.length),r.key==="ArrowLeft"&&(i=(t-1+E.length)%E.length),r.key==="Home"&&(i=0),r.key==="End"&&(i=E.length-1),T(E[i],!0)})});document.getElementById("searchInput").addEventListener("input",e=>{n.search=e.target.value,M()});document.getElementById("stockSearch").addEventListener("input",e=>{n.stockSearch=e.target.value,J()});document.getElementById("selectedOnly").addEventListener("change",e=>{n.selectedOnly=e.target.checked,M()});document.getElementById("resetQty").addEventListener("click",()=>{confirm("ล้างจำนวนทั้งหมดหรือไม่?")&&(n.rows.forEach(e=>e.quantity=0),$(),M(),R())});document.getElementById("exportCsv").addEventListener("click",we);document.getElementById("printButton").addEventListener("click",()=>window.print());document.getElementById("syncFirebase").addEventListener("click",fe);n.permissionSettings=Ee();Le();Ne();ve();A();Ie();H(ne,"Firebase · ใช้ข้อมูลสำรอง");z();
+
+</script>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="eyebrow">Outside Plant · Cost Planning</div>
+        <h1>Fiber Optic Cost Estimator</h1>
+        <p class="subtitle">คำนวณวัสดุ ค่าแรง และค่าพาดสายจากแบบฟอร์ม OSP Estimate</p>
+      </div>
+      <div class="top-actions">
+        <div class="sap-update-card" aria-live="polite">
+          <span class="sap-update-label">SAP Data Update</span>
+          <strong class="sap-update-value" id="sapDataUpdate">—</strong>
+        </div>
+        <span class="status-pill"><span class="status-dot"></span><span id="priceStatus">Firebase · กำลังเชื่อมต่อ</span></span>
+        <button class="button button-primary" id="syncFirebase">↻ อัปเดตราคาจาก Power BI</button>
+        <button class="button button-primary" id="printButton">พิมพ์ / PDF</button>
+      </div>
+    </header>
+
+    <section class="summary-grid" aria-label="สรุปค่าใช้จ่าย">
+      <article class="metric material"><div class="metric-label">ค่าวัสดุ</div><div class="metric-value" id="materialTotal">฿0.00</div><div class="metric-note">Material amount</div></article>
+      <article class="metric service"><div class="metric-label">ค่าติดตั้ง</div><div class="metric-value" id="serviceTotal">฿0.00</div><div class="metric-note">Construction amount</div></article>
+      <article class="metric permission"><div class="metric-label">ค่าพาดสายปีแรก</div><div class="metric-value" id="permissionTotal">฿0.00</div><div class="metric-note" id="permissionMetricNote">PEA · ปีถัดไป ฿0.00</div></article>
+      <article class="metric total"><div class="metric-label">รวมทั้งหมด</div><div class="metric-value" id="grandTotal">฿0.00</div><div class="metric-note">ก่อนภาษีมูลค่าเพิ่ม</div></article>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="ส่วนของเครื่องมือ">
+      <button class="tab-button active" id="tabOsp" role="tab" aria-controls="ospPanel" aria-selected="true" data-tab="ospPanel">OSP Estimate</button>
+      <button class="tab-button" id="tabStock" role="tab" aria-controls="stockPanel" aria-selected="false" tabindex="-1" data-tab="stockPanel">Stock</button>
+      <button class="tab-button" id="tabPermission" role="tab" aria-controls="permissionPanel" aria-selected="false" tabindex="-1" data-tab="permissionPanel">ค่าพาดสายสื่อสาร</button>
+      <button class="tab-button" id="tabMapping" role="tab" aria-controls="mappingPanel" aria-selected="false" tabindex="-1" data-tab="mappingPanel">การจับคู่ราคา Firebase</button>
+    </nav>
+
+    <section class="tab-panel active" id="ospPanel" role="tabpanel" aria-labelledby="tabOsp">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <input class="field search" id="searchInput" type="search" placeholder="ค้นหา Description, Part หรือ Service Code" aria-label="ค้นหารายการ">
+            <label class="checkbox"><input id="selectedOnly" type="checkbox"> แสดงเฉพาะรายการที่มีจำนวน</label>
+          </div>
+          <div class="toolbar-group">
+            <button class="button button-soft button-small" id="resetQty">ล้างจำนวน</button>
+            <button class="button button-dark button-small" id="exportCsv">ส่งออก CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="estimate-table">
+            <thead>
+              <tr>
+                <th>Item</th><th>Description</th><th>Unit</th><th>QTY</th>
+                <th class="permission-head">ค่าพาดสาย</th><th class="permission-head">ปีแรก</th><th class="permission-head">ปีถัดไป</th>
+                <th class="material-head">Material Part</th><th class="material-head">Unit Price</th><th class="material-head">Amount</th>
+                <th class="service-head">Service Code</th><th class="service-head">Unit Price</th><th class="service-head">Amount</th>
+                <th class="total-head">Total</th><th>Remark</th>
+              </tr>
+            </thead>
+            <tbody id="estimateBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="stockPanel" role="tabpanel" aria-labelledby="tabStock" hidden>
+      <div class="card stock-overview">
+        <div class="stock-overview-head">
+          <div>
+            <div class="metric-label">INVENTORY OVERVIEW</div>
+            <h2>Stock จาก Power BI</h2>
+            <p id="stockFreshness">ข้อมูลจาก Firebase · รอการอัปเดต</p>
+          </div>
+          <input class="field stock-search" id="stockSearch" type="search" placeholder="ค้นหา Material Code หรือ Description" aria-label="ค้นหาข้อมูล Stock">
+        </div>
+        <div class="stock-kpi-grid" aria-label="สรุป Stock ตามประเภท">
+          <a class="stock-kpi enclosure" href="#stockEnclosure"><span>Stock Enclosure</span><strong id="stockEnclosureCount">0 รายการ</strong><small id="stockEnclosureQty">Stock 0</small></a>
+          <a class="stock-kpi cable" href="#stockCable"><span>Stock Cable</span><strong id="stockCableCount">0 รายการ</strong><small id="stockCableQty">Stock 0</small></a>
+          <a class="stock-kpi odf" href="#stockOdf"><span>Stock ODF</span><strong id="stockOdfCount">0 รายการ</strong><small id="stockOdfQty">Stock 0</small></a>
+          <a class="stock-kpi accessory" href="#stockAccessory"><span>Stock Accessary</span><strong id="stockAccessoryCount">0 รายการ</strong><small id="stockAccessoryQty">Stock 0</small></a>
+        </div>
+        <div class="stock-source-note">แหล่งข้อมูล: Firebase collection material_prices · Qty และ Total Amount ตามรอบ SAP Data Update ล่าสุด · คลิกรายการเพื่อดู Plant / Storage Location</div>
+      </div>
+
+      <div class="stock-sections">
+        <article class="card stock-section enclosure" id="stockEnclosure">
+          <div class="stock-section-head"><div><h3>Stock Enclosure</h3><p>Enclosure และ Closure สำหรับงาน Fiber Optic</p></div><div class="stock-section-stats"><span class="stock-stat" id="stockEnclosureSectionCount">0 รายการ</span><span class="stock-stat" id="stockEnclosureSectionQty">Stock 0</span><span class="stock-stat" id="stockEnclosureSectionValue">มูลค่า ฿0.00</span></div></div>
+          <div class="table-wrap stock-table-wrap"><table class="simple-table stock-table"><thead><tr><th>Material Code</th><th>Description</th><th>Stock Qty</th><th>Unit Price</th><th>Total Amount</th></tr></thead><tbody id="stockEnclosureBody"></tbody></table></div>
+        </article>
+        <article class="card stock-section cable" id="stockCable">
+          <div class="stock-section-head"><div><h3>Stock Cable</h3><p>สาย OFC, ARSS, ADSS และ Drop Fiber</p></div><div class="stock-section-stats"><span class="stock-stat" id="stockCableSectionCount">0 รายการ</span><span class="stock-stat" id="stockCableSectionQty">Stock 0</span><span class="stock-stat" id="stockCableSectionValue">มูลค่า ฿0.00</span></div></div>
+          <div class="table-wrap stock-table-wrap"><table class="simple-table stock-table"><thead><tr><th>Material Code</th><th>Description</th><th>Stock Qty</th><th>Unit Price</th><th>Total Amount</th></tr></thead><tbody id="stockCableBody"></tbody></table></div>
+        </article>
+        <article class="card stock-section odf" id="stockOdf">
+          <div class="stock-section-head"><div><h3>Stock ODF</h3><p>ODF, FDF และอุปกรณ์กระจายสาย Fiber</p></div><div class="stock-section-stats"><span class="stock-stat" id="stockOdfSectionCount">0 รายการ</span><span class="stock-stat" id="stockOdfSectionQty">Stock 0</span><span class="stock-stat" id="stockOdfSectionValue">มูลค่า ฿0.00</span></div></div>
+          <div class="table-wrap stock-table-wrap"><table class="simple-table stock-table"><thead><tr><th>Material Code</th><th>Description</th><th>Stock Qty</th><th>Unit Price</th><th>Total Amount</th></tr></thead><tbody id="stockOdfBody"></tbody></table></div>
+        </article>
+        <article class="card stock-section accessory" id="stockAccessory">
+          <div class="stock-section-head"><div><h3>Stock Accessary</h3><p>อุปกรณ์ประกอบงาน Fiber Optic ที่ไม่อยู่ใน 3 ประเภทหลัก</p></div><div class="stock-section-stats"><span class="stock-stat" id="stockAccessorySectionCount">0 รายการ</span><span class="stock-stat" id="stockAccessorySectionQty">Stock 0</span><span class="stock-stat" id="stockAccessorySectionValue">มูลค่า ฿0.00</span></div></div>
+          <div class="table-wrap stock-table-wrap"><table class="simple-table stock-table"><thead><tr><th>Material Code</th><th>Description</th><th>Stock Qty</th><th>Unit Price</th><th>Total Amount</th></tr></thead><tbody id="stockAccessoryBody"></tbody></table></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="permissionPanel" role="tabpanel" aria-labelledby="tabPermission" hidden>
+      <div class="card settings-intro">
+        <div><h2>ตั้งค่าสูตรค่าพาดสาย</h2><p>ปรับอัตราและวิธีคิดของ PEA/MEA ค่าที่แก้จะบันทึกในอุปกรณ์นี้และนำไปคำนวณหน้า OSP Estimate ทันที</p></div>
+        <div class="toolbar-group"><span class="settings-saved" id="permissionSettingsStatus">บันทึกอัตโนมัติ</span><button class="button button-soft button-small" id="resetPermissionSettings">คืนค่าเริ่มต้น</button></div>
+      </div>
+      <div class="permission-layout">
+        <article class="card permission-card">
+          <h2><span class="utility-tag pea">PEA</span> สูตรและอัตรา</h2>
+          <div class="form-grid">
+            <label class="form-label">ระยะต่อช่วง (เมตร)<input class="field" type="number" min="1" step="1" data-permission-setting="PEA.spanMeters"></label>
+            <label class="form-label">อัตราตามระยะและขนาดสาย<input class="field" type="number" min="0" step="0.01" data-permission-setting="PEA.cableRate"></label>
+            <label class="form-label">ค่าดำเนินการต่อช่วง<input class="field" type="number" min="0" step="0.01" data-permission-setting="PEA.installRate"></label>
+            <label class="form-label">ค่าเช่ารายปีต่อช่วง<input class="field" type="number" min="0" step="0.01" data-permission-setting="PEA.annualRate"></label>
+          </div>
+          <div class="formula-box" id="peaFormulaText"></div>
+        </article>
+        <article class="card permission-card">
+          <h2><span class="utility-tag mea">MEA</span> สูตรและอัตรา</h2>
+          <div class="form-grid">
+            <label class="form-label">ระยะต่อช่วง (เมตร)<input class="field" type="number" min="1" step="1" data-permission-setting="MEA.spanMeters"></label>
+            <label class="form-label">ค่าดำเนินการต่อช่วง<input class="field" type="number" min="0" step="0.01" data-permission-setting="MEA.fixedRate"></label>
+            <label class="form-label">ค่าเช่าตามขนาดสายต่อช่วง<input class="field" type="number" min="0" step="0.01" data-permission-setting="MEA.diameterRate"></label>
+          </div>
+          <div class="formula-box" id="meaFormulaText"></div>
+        </article>
+      </div>
+      <div class="card diameter-card">
+        <h3 style="margin-top:0">ตาราง Fiber Type และ Diameter</h3>
+        <div class="table-wrap" style="max-height:none;border:0"><table class="simple-table"><thead><tr><th>Type</th><th>ขนาด</th><th>Fiber Type</th><th>Diameter (mm)</th></tr></thead><tbody id="diameterBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="mappingPanel" role="tabpanel" aria-labelledby="tabMapping" hidden>
+      <div class="card">
+        <div class="mapping-summary">
+          <div class="mini-stat"><span>Material Part ใน OSP</span><strong id="uniquePartCount">0</strong></div>
+          <div class="mini-stat"><span>จับคู่ Firebase แล้ว</span><strong id="matchedPartCount">0</strong></div>
+          <div class="mini-stat"><span>ยังใช้ราคาเดิม</span><strong id="unmatchedPartCount">0</strong></div>
+        </div>
+        <div class="table-wrap" style="max-height:66vh">
+          <table class="simple-table" style="min-width:1050px">
+            <thead><tr><th>Excel Material Part</th><th>Firebase Material</th><th>Description</th><th>ราคาเดิม</th><th>ราคา Firebase</th><th>สถานะ</th></tr></thead>
+            <tbody id="mappingBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <dialog class="stock-location-dialog" id="stockLocationDialog" aria-labelledby="stockLocationTitle">
+    <div class="dialog-head">
+      <div><div class="eyebrow">STOCK LOCATION</div><h2 id="stockLocationTitle">ตำแหน่งอุปกรณ์</h2><p id="stockLocationDescription">เลือกดู Plant และ Storage Location ที่มี Stock</p></div>
+      <form method="dialog"><button class="dialog-close" aria-label="ปิดหน้าต่าง">×</button></form>
+    </div>
+    <div class="dialog-body">
+      <div class="stock-location-summary">
+        <div class="stock-location-metric"><span>Material Code</span><strong id="stockLocationMaterial">—</strong></div>
+        <div class="stock-location-metric"><span>Stock รวม</span><strong id="stockLocationTotal">0</strong></div>
+        <div class="stock-location-metric"><span>ตำแหน่งที่มีของ</span><strong id="stockLocationCount">0 แห่ง</strong></div>
+      </div>
+      <div id="stockLocationContent"></div>
+      <p class="stock-location-source">แหล่งข้อมูล: Power BI Stock → Firebase · แสดงเฉพาะตำแหน่งที่มีจำนวนคงเหลือ</p>
+      <div class="dialog-actions"><form method="dialog"><button class="button button-dark">ปิด</button></form></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+</body>
+</html>

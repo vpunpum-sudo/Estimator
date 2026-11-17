@@ -1,0 +1,16 @@
+{
+  "name": "estimator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "deploy:dry-run": "WRANGLER_LOG_PATH=.wrangler/logs/wrangler.log wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1",
+    "wrangler": "4.163.0"
+  }
+}

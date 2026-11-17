@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "estimator-app",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-11-17",
+  "workers_dev": true,
+  "keep_vars": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/session/*", "/api/*", "/callback"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "SESSIONS", "class_name": "SessionStore" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SessionStore"] }],
+  "vars": {
+    "APP_ORIGIN": "https://estimator-app.vpunpum.workers.dev",
+    "CENTRAL_ORIGIN": "https://central-auth-portal.vpunpum.workers.dev",
+    "CENTRAL_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_ygxWtnClsh7paOlQFUwW0w_2M-k1THi",
+    "CENTRAL_SUPABASE_URL": "https://nxdihbtahytubxiilrdz.supabase.co",
+    "ESTIMATOR_CLIENT_ID": "d6db612b-6116-4acc-9c5d-9ed49710236e",
+    "ESTIMATOR_SYNC_ENABLED": "false",
+    "ESTIMATOR_SYNC_OPERATORS": "[]",
+    "FIREBASE_PROJECT_ID": "engineering-design-workload",
+    "FIRESTORE_DATABASE_ID": "ospestimate",
+    "FIRESTORE_COLLECTION_ID": "material_prices"
+  }
+}

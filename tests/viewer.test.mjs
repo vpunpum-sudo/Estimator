@@ -14,5 +14,6 @@ test('built page uses only Worker APIs, preserves golden calculation and exports
  remark.value='เฉพาะค่าอุปกรณ์';remark.dispatchEvent(new dom.window.Event('change',{bubbles:true}));assert.match(dom.window.document.getElementById('materialTotal').textContent,/200/);assert.doesNotMatch(dom.window.document.getElementById('serviceTotal').textContent,/30/);assert.match(dom.window.document.getElementById('grandTotal').textContent,/200/);
  remark.value='';remark.dispatchEvent(new dom.window.Event('change',{bubbles:true}));assert.match(dom.window.document.getElementById('grandTotal').textContent,/230/);
  assert.doesNotMatch(html,/item:"7\.27"[^}]*remark:"เฉพาะค่าแรง"/);assert.match(html,/item:"7\.27"[^}]*remark:""/);
+ assert.match(html,/\.qty-input::-webkit-inner-spin-button\{-webkit-appearance:none/);
  dom.window.document.getElementById('exportCsv').click();assert.equal(blobs.length,1);const csv=await blobs[0].text();assert.match(csv,/Item,Description,Unit,QTY/);assert.match(csv,/Installation OFC 216C for Aerial/);dom.window.close();
 });

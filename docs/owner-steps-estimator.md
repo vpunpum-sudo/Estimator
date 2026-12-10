@@ -77,6 +77,14 @@ npm run deploy:dry-run
 5. คง `ESTIMATOR_SYNC_ENABLED=false` และ `ESTIMATOR_SYNC_OPERATORS=[]` ระหว่าง read-only pilot
 6. ตรวจ Durable Object binding `SESSIONS`, migration `v1`, `workers_dev=true` และ `keep_vars=true`
 
+### เชื่อม Cloudflare กับ GitHub (Workers Builds)
+
+1. เปิด Workers & Pages → `estimator-app` → Settings → Builds → Connect แล้วเลือก GitHub
+2. ติดตั้ง Cloudflare Workers & Pages GitHub App และให้สิทธิ์เฉพาะ repository `vpunpum-sudo/Estimator`
+3. เลือก production branch `main` ปล่อย Root directory ว่าง และใช้ Build/Deploy command ตามข้อ 2 ด้านบน
+4. หลังเชื่อมแล้ว push/merge เข้า `main` จะ deploy อัตโนมัติ ส่วน Pull Request และ branch อื่นจะได้ preview build พร้อมสถานะในหน้า PR
+5. ตรวจว่า secret `ESTIMATOR_READER_SERVICE_ACCOUNT_JSON` ตั้งเป็น Runtime Secret แล้ว ก่อน merge ครั้งแรก
+
 ## 8. Grant entitlement และเปิด read-only pilot
 
 1. ใน Central ให้ grant entitlement `estimator` เฉพาะผู้ pilot ที่ผ่านอนุมัติ

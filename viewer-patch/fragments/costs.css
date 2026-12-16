@@ -11,10 +11,14 @@
     .cost-chip:disabled { opacity: .45; cursor: not-allowed; }
     #totalTable td.num, #totalTable tfoot th.num { text-align: right; font-variant-numeric: tabular-nums; }
     .cost-chip { position: relative; cursor: pointer; }
-    .cost-chip .cost-edit { position: absolute; top: 5px; right: 7px; font-size: 12px; opacity: .8; cursor: text; }
+    .cost-chip .cost-edit { position: absolute; bottom: 5px; right: 8px; font-size: 12px; opacity: .8; cursor: text; }
     .cost-chip .cost-edit:hover { opacity: 1; }
     .cost-chip.active { padding-right: 26px; }
     .cost-name-input { width: 100%; min-width: 80px; font: inherit; font-size: 13px; font-weight: 700; padding: 1px 4px; border: 1px solid #fff; border-radius: 6px; color: #174e57; background: #fff; }
     .cost-chip[data-cost] { width: 132px; min-width: 132px; max-width: 132px; }
     .cost-chip[data-cost] b, .cost-chip[data-cost] small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cost-chip[data-cost] .cost-name-input { min-width: 0; }
+    .cost-chip .cost-del { position: absolute; top: 3px; right: 6px; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; font-size: 11px; color: #9a5b5b; cursor: pointer; }
+    .cost-chip .cost-del:hover { background: #f3d6d6; color: #b54747; }
+    .cost-chip.active .cost-del { color: rgba(255,255,255,.85); }
+    .cost-chip.active .cost-del:hover { background: rgba(255,255,255,.22); color: #fff; }

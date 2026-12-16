@@ -6,9 +6,6 @@
     .cost-chip.active { background: #1a7b7d; border-color: #1a7b7d; color: #fff; }
     .cost-chip.active small { color: rgba(255,255,255,.82); }
     .cost-chip.add { border-style: dashed; background: transparent; }
-    .cost-chip.del { margin-left: auto; border-color: #e6c4c4; background: #fff8f8; color: #b54747; }
-    .cost-chip.del small { color: #b54747; }
-    .cost-chip:disabled { opacity: .45; cursor: not-allowed; }
     #totalTable td.num, #totalTable tfoot th.num { text-align: right; font-variant-numeric: tabular-nums; }
     .cost-chip { position: relative; cursor: pointer; }
     .cost-chip .cost-edit { position: absolute; bottom: 5px; right: 8px; font-size: 12px; opacity: .8; cursor: text; }

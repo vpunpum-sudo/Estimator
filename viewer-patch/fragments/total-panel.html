@@ -10,6 +10,6 @@
         </div>
       </div>
     </section>
-    <script>(function(){var K="fiber-estimator-collapsed-v1",s=new Set();try{(JSON.parse(localStorage.getItem(K)||"[]")||[]).forEach(function(x){s.add(String(x))})}catch(e){}globalThis.estimatorCollapsed=s;globalThis.estimatorCollapseSave=function(){try{localStorage.setItem(K,JSON.stringify(Array.from(s)))}catch(e){}}})();</script>
+    <script>(function(){var K="fiber-estimator-collapsed-v1",s=new Set();try{(JSON.parse(localStorage.getItem(K)||"[]")||[]).forEach(function(x){s.add(String(x))})}catch(e){}globalThis.estimatorCollapseFresh=localStorage.getItem(K)===null;globalThis.estimatorCollapsed=s;globalThis.estimatorCollapseSave=function(){try{localStorage.setItem(K,JSON.stringify(Array.from(s)))}catch(e){}}})();</script>
 
     

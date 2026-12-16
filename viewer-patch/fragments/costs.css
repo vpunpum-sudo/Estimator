@@ -19,3 +19,6 @@
     .cost-chip .cost-del:hover { background: #f3d6d6; color: #b54747; }
     .cost-chip.active .cost-del { color: rgba(255,255,255,.85); }
     .cost-chip.active .cost-del:hover { background: rgba(255,255,255,.22); color: #fff; }
+    .category-row { cursor: pointer; user-select: none; }
+    .category-row:hover td { filter: brightness(.97); }
+    .cat-caret { display: inline-block; width: 1.3em; color: #8a7a1f; }

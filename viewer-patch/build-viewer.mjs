@@ -29,6 +29,7 @@ const patches=[
  {name:'clear all costs button',pattern:/<button class="button button-dark button-small" id="exportCsv">/,replacement:'<button class="button button-soft button-small" id="costClearAll">ล้างทุก Cost</button>\n            <button class="button button-dark button-small" id="exportCsv">'},
  {name:'cost styles',pattern:/    \.qty-stack \{ display: grid;/,replacement:()=>fragment('costs.css')+'    .qty-stack { display: grid;'},
  {name:'cost logic',pattern:/textContent=f\.format\(e\+t\+r\)\}function ve\(\)/,replacement:()=>'textContent=f.format(e+t+r),globalThis.estimatorCostChanged&&globalThis.estimatorCostChanged()}'+fragment('costs.js')+'function ve()'},
+ {name:'rental duct quantity rounds up to 100',pattern:/function N\(e\)\{const t=Number\(e\.quantity\)\|\|0,r=String\(e\.item\)==="6\.1"/,replacement:'function N(e){const t=e.serviceCode==="RENTAL_DUCT"?Math.ceil((Number(e.quantity)||0)/100)*100:Number(e.quantity)||0,r=String(e.item)==="6.1"'},
 ];
 
 export function applyViewerPatches(source){let output=source;const report=[];for(const patch of patches){const re=new RegExp(patch.pattern.source,patch.pattern.flags.includes('g')?patch.pattern.flags:patch.pattern.flags+'g');const count=[...output.matchAll(re)].length;if(count!==1)throw new Error(`patch ${patch.name}: expected 1, found ${count}`);output=output.replace(patch.pattern,patch.replacement);report.push({name:patch.name,applied:count});}return {output,report};}

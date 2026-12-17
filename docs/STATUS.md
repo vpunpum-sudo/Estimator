@@ -6,7 +6,7 @@
 - ที่อยู่: https://estimator-app.vpunpum.workers.dev (Cloudflare Worker `estimator-app` build จาก repo นี้)
 - เข้าจากปุ่ม "เปิด Estimator" ใน Central (`/?from=central`) ผู้ใช้ต้องได้สิทธิ์ระบบ `estimator` ใน Central
 - หน้าเดิมทำงานเหมือนเดิม (คำนวณ แท็บ ส่งออก CSV พิมพ์) แต่ราคาอ่านผ่าน Worker `GET /api/prices` จากฐาน Firestore `ospestimate` collection `material_prices` ด้วยบัญชีบริการอ่านอย่างเดียว (`estimator-reader`, Cloud Datastore Viewer) หน้าเว็บไม่มีคีย์ Firebase และไม่ล็อกอินนิรนาม
-- การ sync ราคาจาก Power BI **ปิดอยู่** (`ESTIMATOR_SYNC_ENABLED=false`, รายชื่อ `ESTIMATOR_SYNC_OPERATORS` ว่าง) เปิดได้หลังตรวจโค้ดฟังก์ชัน `syncOspPrices` (Phase 0)
+- การ sync ราคาจาก Power BI: Worker เรียก `syncOspPrices` (17 ธันวาคม 2026) ต้องมี secret `ESTIMATOR_SYNC_SIGNER_SERVICE_ACCOUNT_JSON`
 
 ## ตัวแปรและความลับ (Cloudflare Worker `estimator-app` ส่วน Runtime)
 - ตัวแปรสาธารณะมาจาก `wrangler.jsonc` (`keep_vars: true`)
@@ -17,6 +17,6 @@
 กฎของฐาน `ospestimate` ยังให้ผู้ใช้ที่ล็อกอิน (รวมนิรนาม) อ่าน `material_prices` ได้ เครื่องมือเดิมที่แจกเป็นไฟล์จึงยังใช้ได้ ปิดหลัง pilot ผ่านโดยเปลี่ยนเป็น `allow read: if false;` (บัญชีบริการของ Worker ไม่ผ่านกฎจึงไม่กระทบ)
 
 ## ค้าง
-- โค้ดของ `syncOspPrices` และรายชื่อผู้มีสิทธิ์ sync
+- `syncOspPrices` ยังรับผู้ใช้ Firebase ทุกคน (รวมนิรนาม) และอยู่บน Node.js 20 ที่ปลดระวางแล้ว ต้องอัปเกรดก่อนจะแก้ได้
 - จำกัดสิทธิ์อ่านของบัญชีบริการให้เฉพาะฐาน `ospestimate` (IAM condition)
 - การตรวจผลคำนวณเทียบเครื่องมือเดิมกับข้อมูลจริงอย่างเป็นระบบ

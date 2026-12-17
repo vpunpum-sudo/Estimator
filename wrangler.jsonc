@@ -20,8 +20,10 @@
     "CENTRAL_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_ygxWtnClsh7paOlQFUwW0w_2M-k1THi",
     "CENTRAL_SUPABASE_URL": "https://nxdihbtahytubxiilrdz.supabase.co",
     "ESTIMATOR_CLIENT_ID": "d6db612b-6116-4acc-9c5d-9ed49710236e",
-    "ESTIMATOR_SYNC_ENABLED": "false",
-    "ESTIMATOR_SYNC_OPERATORS": "[]",
+    "ESTIMATOR_SYNC_ENABLED": "true",
+    "ESTIMATOR_SYNC_OPERATORS": "[\"*\"]",
+    "ESTIMATOR_SYNC_URL": "https://asia-southeast1-engineering-design-workload.cloudfunctions.net/syncOspPrices",
+    "FIREBASE_WEB_API_KEY": "AIzaSyAHC-sAuMmtqz0LntL4HpMTrvONhCbRzbM",
     "FIREBASE_PROJECT_ID": "engineering-design-workload",
     "FIRESTORE_DATABASE_ID": "ospestimate",
     "FIRESTORE_COLLECTION_ID": "material_prices"

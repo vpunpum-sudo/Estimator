@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 
-// PEA pole attachment rules from BE 2570: no contribution fee, 40 baht per pole once, and 2.80 baht per mm of cable diameter per pole per year. The 2-core drop cable (Drop OFC 2C) is not charged.
+// PEA pole attachment rules from BE 2570: no contribution fee, 40 baht per pole once, and 2.80 baht per mm of cable diameter per pole per year. The 2-core drop cable (Drop OFC 2C) pays the yearly fee only.
 const diameters = {'ADSS 144C': 15, 'ARSS 12C': 11, 'ARSS 24C': 11, 'ARSS 60C': 12, 'ARSS 144C': 17, 'ARSS 216C': 17, 'Drop OFC 2C': 6.5};
 const number = text => Number(text.replace(/[^0-9.]/g, ''));
 
@@ -36,7 +36,7 @@ test('PEA fee follows the 2570 rules for every cable size that can take a permis
     const qty = d.querySelector(`[data-qty="${index}"]`);
     qty.value = '95'; qty.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
     select.value = 'PEA'; select.dispatchEvent(new dom.window.Event('change', {bubbles: true}));
-    const spans = 4, free = name === 'Drop OFC 2C', yearly = free ? 0 : 2.8 * diameter * spans, install = free ? 0 : 40 * spans;
+    const spans = 4, free = name === 'Drop OFC 2C', yearly = 2.8 * diameter * spans, install = free ? 0 : 40 * spans;
     assert.ok(Math.abs(number(d.getElementById('permissionTotal').textContent) - (install + yearly)) < 0.01, name + ' first year');
     assert.ok(Math.abs(number(d.getElementById('permissionMetricNote').textContent.split('ปีถัดไป')[1]) - yearly) < 0.01, name + ' next year');
     select.value = ''; select.dispatchEvent(new dom.window.Event('change', {bubbles: true}));
@@ -49,6 +49,6 @@ test('the PEA settings show the 2570 rates, and rates saved by the old formula a
   const value = key => d.querySelector(`[data-permission-setting="${key}"]`).value;
   assert.deepEqual(['PEA.cableRate', 'PEA.installRate', 'PEA.annualRate'].map(value), ['0', '40', '2.8']);
   assert.match(d.getElementById('peaFormulaText').textContent, /เส้นผ่านศูนย์กลาง × 2\.8/);
-  assert.match(d.getElementById('peaFormulaText').textContent, /Drop OFC 2C ไม่คิดค่าพาดสาย/);
+  assert.match(d.getElementById('peaFormulaText').textContent, /Drop OFC 2C ไม่คิดค่าดำเนินการ คิดเฉพาะค่ารายปี/);
   assert.equal(d.getElementById('meaFormulaText').textContent.includes('4.5'), true);
 });

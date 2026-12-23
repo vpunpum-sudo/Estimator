@@ -10,7 +10,20 @@ export function createEstimatorSession({store,central,oauth,origin,now=Date.now,
  const cookie=(name,value,maxAge,path='/')=>`${name}=${value}; HttpOnly; SameSite=Lax; Path=${path}; Max-Age=${maxAge}${secure?'; Secure':''}`;
  const reply=(status,body,headers={})=>({status,body,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
  async function current(headers){const id=cookies(headers.cookie)['estimator-session'];const session=id?await store.get('session:'+id):null;if(!session||session.absoluteExpiresAt<=now())return {id,session:null};return {id,session};}
- async function authorize(headers){const found=await current(headers);if(!found.session)throw new Error('UNAUTHENTICATED');const access=await central.estimatorEntitlement(found.session.tokens);if(access?.system_id!=='estimator'||access?.active!==true||typeof access?.sub!=='string'||!access.sub)throw new Error('FORBIDDEN');return {...found,access};}
+ // The Central access token lives much shorter than the 8 hour Estimator session, so it is renewed when Central rejects it.
+ async function renew({id,session}){
+  const used=session.tokens?.refresh_token;if(!used)throw new Error('UNAUTHENTICATED');
+  let tokens;
+  try{tokens=await central.refresh(used);if(typeof tokens?.access_token!=='string')throw new Error('CENTRAL_UPSTREAM');}
+  catch(error){
+   // A parallel request may already have used this refresh token and stored the new one.
+   const latest=await store.get('session:'+id);if(latest&&latest.tokens?.refresh_token!==used)return latest;
+   if([400,401,403].includes(error?.status))throw new Error('UNAUTHENTICATED');
+   throw error;
+  }
+  const renewed={...session,tokens:{...session.tokens,...tokens}};await store.set('session:'+id,renewed);return renewed;
+ }
+ async function authorize(headers){const found=await current(headers);if(!found.session)throw new Error('UNAUTHENTICATED');let access;try{access=await central.estimatorEntitlement(found.session.tokens);}catch(error){if(error?.status!==401)throw error;found.session=await renew(found);access=await central.estimatorEntitlement(found.session.tokens);}if(access?.system_id!=='estimator'||access?.active!==true||typeof access?.sub!=='string'||!access.sub)throw new Error('FORBIDDEN');return {...found,access};}
  async function handle({method,path,headers={},body={}}={}){
   if(method==='POST'&&headers.origin!==origin)return reply(403,{code:'CSRF'});
   const jar=cookies(headers.cookie);

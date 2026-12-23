@@ -19,6 +19,7 @@ export function createCentralOAuthClient({supabaseUrl,publishableKey,redirectUri
     },
     async complete(callbackUrl){const url=new URL(callbackUrl,redirectUri);const code=url.searchParams.get('code');if(!code||url.searchParams.get('error'))throw new Error('OAUTH_DENIED');return {code};},
     async exchangeCode({code,verifier}){const body=new URLSearchParams({grant_type:'authorization_code',client_id:clientId,redirect_uri:redirectUri,code,code_verifier:verifier});return responseJson(await call(issuer+'/oauth/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:String(body)}));},
+    async refresh(refreshToken){const body=new URLSearchParams({grant_type:'refresh_token',client_id:clientId,refresh_token:refreshToken});return responseJson(await call(issuer+'/oauth/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:String(body)}));},
     async estimatorEntitlement(tokens){
       const lease=await rpc('issue_lease',tokens),profile=await rpc('resource_profile',tokens);
       const user=await responseJson(await call(issuer+'/user',{headers:{apikey:publishableKey,authorization:`Bearer ${tokens.access_token}`}}));

@@ -37,6 +37,10 @@
       #printReport .pr-table thead th, #printReport .pr-table tfoot th { background: #e8eef0; color: #111 !important; print-color-adjust: exact; position: static; }
       #printReport .pr-table thead th { font-size: 10.5px; }
       #printReport .pr-table th:first-child { width: 11%; }
+      #printReport .pr-cost th:nth-child(1) { width: 7%; }
+      #printReport .pr-cost th:nth-child(2) { width: 33%; }
+      #printReport .pr-cost th:nth-child(3) { width: 7%; }
+      #printReport .pr-cost th:nth-child(4) { width: 9%; }
       #printReport .n { text-align: right; font-variant-numeric: tabular-nums; }
       #printReport .pr-cat td { background: #fff7d8; font-weight: 700; print-color-adjust: exact; }
       #printReport .pr-cost { break-before: page; }

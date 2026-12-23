@@ -22,3 +22,19 @@
     .category-row { cursor: pointer; user-select: none; }
     .category-row:hover td { filter: brightness(.97); }
     .cat-caret { display: inline-block; width: 1.3em; color: #8a7a1f; }
+    #printReport { display: none; }
+    @media print {
+      body.print-all .app-shell { display: none !important; }
+      body.print-all #printReport { display: block; color: #111; font-size: 11px; }
+      body.print-all { background: #fff; }
+      #printReport h1 { font-size: 18px; margin: 0 0 4px; }
+      #printReport h2 { font-size: 14px; margin: 14px 0 6px; }
+      #printReport .pr-meta { color: #555; margin: 2px 0 8px; }
+      #printReport .pr-table { width: 100%; border-collapse: collapse; }
+      #printReport .pr-table th, #printReport .pr-table td { border: 1px solid #999; padding: 3px 5px; text-align: left; }
+      #printReport .pr-table thead th, #printReport .pr-table tfoot th { background: #e8eef0; color: #111 !important; print-color-adjust: exact; position: static; }
+      #printReport .n { text-align: right; font-variant-numeric: tabular-nums; }
+      #printReport .pr-cat td { background: #fff7d8; font-weight: 700; print-color-adjust: exact; }
+      #printReport .pr-cost { break-before: page; }
+      #printReport tr { break-inside: avoid; }
+    }

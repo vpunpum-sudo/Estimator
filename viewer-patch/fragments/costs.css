@@ -43,6 +43,7 @@
       #printReport .pr-cost th:nth-child(4) { width: 9%; }
       #printReport .n { text-align: right; font-variant-numeric: tabular-nums; }
       #printReport .pr-cat td { background: #fff7d8; font-weight: 700; print-color-adjust: exact; }
-      #printReport .pr-cost { break-before: page; }
+      #printReport .pr-cost { margin-top: 16px; }
+      #printReport h2 { break-after: avoid; }
       #printReport tr { break-inside: avoid; }
     }

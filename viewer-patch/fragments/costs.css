@@ -26,16 +26,16 @@
     @media print {
       body.print-all .app-shell { display: none !important; }
       body.print-all #printReport { display: block; color: #111; font-size: 11px; }
-      @page { size: A4 portrait; margin: 12mm; }
+      @page { size: A4 landscape; margin: 10mm; }
       body.print-all { background: #fff; margin: 0; padding: 0; width: auto; min-width: 0; }
       body.print-all #printReport { width: 100%; max-width: 100%; box-sizing: border-box; }
       #printReport h1 { font-size: 18px; margin: 0 0 4px; }
       #printReport h2 { font-size: 14px; margin: 14px 0 6px; }
       #printReport .pr-meta { color: #555; margin: 2px 0 8px; }
-      #printReport .pr-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 10px; }
+      #printReport .pr-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 11px; }
       #printReport .pr-table th, #printReport .pr-table td { border: 1px solid #999; padding: 3px 4px; text-align: left; overflow-wrap: anywhere; }
       #printReport .pr-table thead th, #printReport .pr-table tfoot th { background: #e8eef0; color: #111 !important; print-color-adjust: exact; position: static; }
-      #printReport .pr-table thead th { font-size: 9px; word-break: break-all; }
+      #printReport .pr-table thead th { font-size: 10.5px; }
       #printReport .pr-table th:first-child { width: 11%; }
       #printReport .n { text-align: right; font-variant-numeric: tabular-nums; }
       #printReport .pr-cat td { background: #fff7d8; font-weight: 700; print-color-adjust: exact; }
